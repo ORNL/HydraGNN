@@ -10,7 +10,7 @@ not select a production checkpoint or estimate independent generalization.
 Scope and fixed design
 1. Ten existing current-940 repeat/fold baselines; compare best.pt with last.pt.
    No fitting, optimizer steps, calibrators, learned readouts or parameter search.
-2. CPU only, two PyTorch/BLAS threads. Preserve the ongoing 20-fit branch study.
+2. CPU only, two PyTorch/BLAS threads.
 3. Reuse each fold's saved fitting-only preprocessing and exact ordered list of
    75 stopping IDs. Never transform, forward or score an outer SVE. Raw data may
    be loaded as the source container; only stopping rows are transformed or
@@ -52,8 +52,8 @@ accuracy-ceiling claim. These stopping labels already selected best.pt and
 influenced scheduling/patience for last.pt; results are development diagnosis.
 Lower fitting loss alone is not evidence of better validation predictions. If
 later checkpoints improve auxiliary endpoints but worsen maxima, state that
-tradeoff. Do not infer later training is always better. Do not alter the frozen
-20-fit protocol or manuscript from this probe alone.
+tradeoff. These results do not establish that later training is always better
+and do not change the separately specified 20-fit protocol.
 
 Deliverables
 Standalone probe.py; prediction NPZ per checkpoint/fold; batch-loss CSV;

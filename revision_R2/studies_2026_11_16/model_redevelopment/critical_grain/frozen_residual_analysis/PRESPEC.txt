@@ -2,8 +2,8 @@ FROZEN-ORIGINAL RESIDUAL GRAIN STUDY: FIXED ANALYSIS
 16 November 2026. Written before new outer archives or outcome scores are read.
 
 The frozen_residual/PRESPEC.txt protocol defines training.
-No additional fitting, route search, threshold/alpha selection, or manuscript
-adoption occurs in this analysis. Every case and size remains visible.
+No additional fitting, route search or threshold/alpha selection occurs in
+this analysis. Every case and size is reported.
 
 Verification
 Analysis verifies all twenty complete records, fixed partitions, selected
@@ -113,7 +113,3 @@ Pin source/release/preparation/checkpoint/export/reference/bootstrap hashes.
 Independently verify numerical metrics, scalar and multi-feature corrections via
 normal equations/coefficient reconstruction, primary risk and paired intervals,
 critical diagnostics and all identities. Reference studies remain read-only.
-Write concise FINDINGS.txt and complete REPORT.txt with a specific evidence-based
-manuscript recommendation. State supported positive findings confidently within
-their actual scope, identify precise remaining failures, and do not turn a failed
-recipe into a universal accuracy ceiling. No manuscript or figure edits here.

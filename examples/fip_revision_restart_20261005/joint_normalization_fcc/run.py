@@ -1,5 +1,5 @@
 """Four full paper joint models: maximum target transform x physical FCC fitting augmentation."""
-from fip_release_paths import release_root
+from fip_release_paths import code_path, code_root, data_path
 import os
 
 os.environ.update(
@@ -25,15 +25,10 @@ from torch_geometric.loader import DataLoader
 from torch.utils.data import Dataset
 
 HERE = Path(__file__).resolve().parent
-ROOT = Path(str(release_root() / ""))
-CONTROL = ROOT / "examples/fip_revision_restart_20261005/controlled_gnn"
+ROOT = code_root()
+CONTROL = code_path("examples/fip_revision_restart_20261005/controlled_gnn")
 FCC = CONTROL.parent / "fcc_node_invariance"
-WINDOWS = Path(
-    str(
-        release_root()
-        / "revision_restart_2026_10_05/new_studies/joint_normalization_fcc"
-    )
-)
+WINDOWS = data_path("revision_restart_2026_10_05/new_studies/joint_normalization_fcc")
 sys.path[:0] = [str(CONTROL / "code"), str(FCC), str(ROOT)]
 import dataset
 import train

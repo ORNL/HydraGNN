@@ -1,9 +1,8 @@
 """run_track_L6_pergraph_het.py — Phase L6 per-graph heteroscedastic σ head.
 
-Sister of L5 at the SVE level. Adds 4 σ output channels paired with the 4
-per-graph SVE-MAX cells (lcf_fs, lcf_wp, hcf_fs, hcf_wp). Trained with
-pure Gaussian NLL (no topdec aux — per-graph head has too few SVEs per
-batch for top-decile gradient signal; user decision 2026-05-06).
+Adds four Gaussian scale outputs paired with the SVE maximum for each
+fatigue case. The graph loss uses Gaussian NLL without an auxiliary
+top-decile term.
 
 Cells (single-rep, seed=42, 400 epochs):
 

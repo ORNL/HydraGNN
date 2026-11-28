@@ -65,7 +65,7 @@ EDGE_ATTR_NAMES = [
 EDGE_ATTR_INDEX = {n: i for i, n in enumerate(EDGE_ATTR_NAMES)}
 
 
-# Physics-aware edge feature transforms (2026-05-04 PM, Phase 3 of PNA-v4 study).
+# Physics-aware edge feature transforms.
 # Each transform takes the RAW 8-d edge_attr tensor (N_edges, 8) and returns a
 # (N_edges, 1) column. Names from this registry are valid in `use_edge_cols`
 # alongside raw EDGE_ATTR_NAMES.
@@ -132,11 +132,9 @@ X_COL_LAYOUT = {
     # Computed at load time from data.x[:, 0:3] (Bunge Euler radians) when
     # "schmid12" appears in use_x_blocks. 12 sorted-descending Schmid factors
     # per grain. Subsumes "schmid" (col 7 = the max == schmid12[0]).
-    # Doubled per-grain R² on cp3d_v2 in the V100 sweep (memory: cp3d_v2_v100_sweep_findings_2026-04-28.md).
     "schmid12": slice(28, 40),
-    # Phase 4 PNA-v4 derived blocks (2026-05-04 PM). Each is computed at
-    # load time from raw cols. Standardised order: log_volume first, then
-    # inv_volume, surface_to_vol, schmid_asymmetry, schmid_std.
+    # These derived features are computed at load time from the raw columns.
+    # Their order follows the feature layout below.
     "log_volume": slice(
         40, 41
     ),  # log(volume) — fatigue scales log-linearly with grain size
@@ -146,11 +144,9 @@ X_COL_LAYOUT = {
     ),  # surface_area / volume^(2/3) — normalised boundary fraction
     "schmid_asymmetry": slice(43, 44),  # max(schmid12) - mean(schmid12)
     "schmid_std": slice(44, 45),  # std(schmid12)
-    # Phase 5 PNA-v4 cross-variant blocks (read from data.{lcf_wp,hcf_fs,hcf_wp}_fip_dist
-    # tensors set by examples/cpfem_fip_data builder; 10 cols per variant).
-    # When any of these blocks is in use_x_blocks, _load() drops graphs
-    # with NaN in the corresponding tensor (per user 2026-05-04 PM:
-    # no imputation, drop entirely).
+    # Cross-case response diagnostics use ten components per case from the
+    # simulated fatigue distributions. An enabled block with missing values
+    # causes the graph to be excluded.
     "lcf_wp_fip_dist": slice(45, 55),
     "hcf_fs_fip_dist": slice(55, 65),
     "hcf_wp_fip_dist": slice(65, 75),
@@ -257,9 +253,7 @@ def _schmid12_from_eulers(
 ) -> np.ndarray:
     """Vectorized 12-sorted-Schmid computation from Bunge ZXZ Euler radians.
 
-    Mirrors `fcc_schmid12_batch` in examples/fip-gnn-sim/unified/schmid.py;
-    inlined here to keep the v3 study self-contained. Inputs in CORRECT
-    radians (not double-deg2rad'd — see CRITICAL_dataset_orientation_bugs.md).
+    Inputs are Bunge Euler angles in radians.
     """
     phi1, Phi, phi2 = eul_rad[:, 0], eul_rad[:, 1], eul_rad[:, 2]
     c1, c2, cP = np.cos(phi1), np.cos(phi2), np.cos(Phi)
@@ -285,12 +279,9 @@ def _schmid12_from_eulers(
 # =============================================================================
 # Target transforms
 # =============================================================================
-# In addition to the original 4 (identity / log1p / log / sqrt), the v3 study
-# adds 6 new transforms motivated by the empirical analysis in
-# `examples/fip_unified/09_normalization_deep_dive.md`. Stateful transforms
-# (zscore, zscore_per_bucket, yeo_johnson, quantile_normal, gumbel_*) need
-# fit state cached at training time and reused at eval time. The state is
-# carried on the FIPDataset instance via `_target_fit_state`.
+# Stateful transforms (zscore, zscore_per_bucket, yeo_johnson,
+# quantile_normal and gumbel_*) fit on training data and reuse that state
+# during evaluation. FIPDataset stores the state in _target_fit_state.
 
 _STATELESS_TRANSFORMS = ("identity", "log1p", "log", "sqrt", "gumbel_paper")
 
@@ -402,8 +393,7 @@ def _apply_target_transform(
 
     if name == "gumbel_paper":
         # Empirical -ln(-ln((rank-0.5)/N)). Stateless / rank-only.
-        # Diagnostic transform — see `09_normalization_deep_dive.md`. Inverse is
-        # NOT well-defined for unseen ranks; do not use for production.
+        # Diagnostic transform. The inverse is undefined for unseen ranks.
         from scipy.stats import rankdata
 
         ranks = rankdata(y)
@@ -940,22 +930,15 @@ class FIPDataset:
                 new_col = DERIVED_COMPUTERS[name](d.x).float()
                 d.x = torch.cat([d.x, new_col], dim=1)
 
-        # Phase 5 cross-variant blocks: read from data.{variant}_fip_dist
-        # tensors (set by examples/cpfem_fip_data builder). Drop graphs
-        # with NaN in any enabled cross-variant tensor (per user 2026-05-04
-        # PM: no imputation; if HCF data is missing, drop the graph entirely).
+        # Read enabled cross-case responses from the simulated fatigue tensors.
+        # Exclude a graph when an enabled tensor contains missing values.
         cross_blocks_in_use = [
             b
             for b in ["lcf_wp_fip_dist", "hcf_fs_fip_dist", "hcf_wp_fip_dist"]
             if b in blocks_set
         ]
-        # Per-grain aux targets that read from cross-variant tensors also need
-        # the all-NaN-graph drop. Mirror cross_blocks_in_use semantics for
-        # target-side fields. Same applies to per-graph aux SOURCES that
-        # read from cross-variant tensors (e.g. `hcf_fs_pergraph_max` reads
-        # `hcf_fs_fip_dist[:, 0].max()` — if the graph is NaN-HCF the max is
-        # NaN, the loss diverges, the model NaN-poisons. Bug seen in
-        # AB_plus_per_graph_distr; this fix prevents it.)
+        # Cross-case auxiliary grain targets and graph targets require the same
+        # exclusion of graphs with missing responses as the input features.
         cross_target_fields = ("hcf_fs_fip_dist", "lcf_wp_fip_dist", "hcf_wp_fip_dist")
         cross_fields_in_use: List[str] = []
         for spec in self.per_grain_aux_targets or []:
@@ -1216,12 +1199,8 @@ class FIPDataset:
             return float(d_raw.cyclic_elastic[1:][3].item())  # σ_amp at low Δε
         if src == "cyc_low_plastic_strain":
             return float(d_raw.cyclic_elastic[1:][0].item())  # ε_p amp at low Δε
-        # v9b mech QoI redesign (2026-05-06): plastic energy Wp and stress
-        # amplitude σ_amp evaluated at cycle 3 (the LAST cycle = cycleN
-        # mode in the per-cycle summary) for both LCF and HCF regimes.
-        # Source: cyclic_qoi_{lcf,hcf}_summary, packed as
-        # METRIC × MODE; we use cycleN mode to match the user's
-        # "from cycle_3" specification (data has 3 cycles per SVE).
+        # Read plastic energy and stress amplitude at the third and final
+        # simulated cycle for LCF and HCF (cycleN mode in the summary).
         # Index math (per cyclic_qoi.py: METRIC × 4 + MODE):
         #   energy_plastic_given × cycleN = 2 × 4 + 1 = 9
         #   amplitude_stress     × cycleN = 8 × 4 + 1 = 33
@@ -1233,19 +1212,9 @@ class FIPDataset:
             return float(d_raw.cyclic_qoi_lcf_summary[33].item())
         if src == "sigma_amp_hcf":
             return float(d_raw.cyclic_qoi_hcf_summary[33].item())
-        # Per-SVE NORMAL parameters of the within-SVE per-grain MAX FIP
-        # distribution. Per the within-VE empirical analysis (KS-confirmed
-        # 2026-04-28: per-grain MAX is near-Normal, NOT Gumbel; Anto's Gumbel
-        # applies cross-SVE), we fit Normal moments here:
-        #   ve_mu_pergraph    = mean of per-grain MAX FIPs inside this SVE
-        #   ve_sigma_pergraph = std  of per-grain MAX FIPs inside this SVE
-        # The earlier `gumbel_mu_pergraph` / `gumbel_beta_pergraph` keys
-        # remain accepted as ALIASES that redirect to the Normal mean / std
-        # respectively, but new cells should use the `ve_*` names. The v5
-        # paper's UQ uses train-set σ_pop at inference (per
-        # sigma_pop_construction_2026-05-04.md); these per-SVE targets give
-        # the architecture a chance to learn σ̂ instead, which P6 onwards
-        # tests as an aleatoric-UQ supervisory signal.
+        # For each SVE, use the mean and standard deviation of its grain FIP
+        # maxima as auxiliary targets. The legacy gumbel_mu_pergraph and
+        # gumbel_beta_pergraph names are aliases for these normal moments.
         if src in (
             "ve_mu_pergraph",
             "ve_sigma_pergraph",
@@ -1369,9 +1338,7 @@ class FIPDataset:
             ]
             return np.array(feats, dtype=np.float32)
         if src == "agg_microstructure_v2":
-            # Richer graph-level summary that adds elastic-mismatch and
-            # slip-transfer stats. Per user 2026-04-27: try elastic labels in
-            # graph attr to get within-bucket signal.
+            # Adds summaries of edge elastic mismatch and slip transfer.
             n = int(d_raw.x.shape[0])
             x = d_raw.x.numpy()
             schmid = x[:, 7]
@@ -1444,11 +1411,9 @@ class FIPDataset:
             # First component is always N=3.0 (constant), drop it
             return d_raw.cyclic_elastic.numpy()[1:].astype(np.float32)  # (7,)
         if src == "mech_compact":
-            # Compact mechanical summary: yield stress, hardening, yield strain,
-            # cyclic stress amplitudes, cyclic strain amplitudes — 14 numbers.
-            # NOTE: includes plastic responses, which are FIP-coupled and so
-            # may be considered leakage for paper-grade results. Use
-            # `mech_elastic` for the publication-safe variant.
+            # Diagnostic features using 20 simulated plastic and elastic
+            # mechanical responses. These inputs include plastic components
+            # associated with the FIP and are response-informed.
             mp = d_raw.monotonic_plastic.numpy()  # 6
             cp = d_raw.cyclic_plastic.numpy()  # 8 (first is N const)
             ce = d_raw.cyclic_elastic.numpy()  # 8 (first is N const)
@@ -1470,13 +1435,12 @@ class FIPDataset:
             # the dataset; the rest are dataset-wide elastic constants.
             # Of cyclic_elastic's 8 dims, only 3 vary meaningfully (dim 0
             # = N=3 const; dims 1, 2, 5, 7 have std < 1e-3 across SVEs).
-            # See `feedback`/audit notes; re-derive if dataset is rebuilt.
             #
             #   monotonic_elastic[[6, 8, 9, 13, 20, 21, 27, 34]]   = 8 dims
             #   cyclic_elastic[[3, 4, 6]]                           = 3 dims
             #   total = 11-d   (vs. 20-d for mech_compact, 56-d for mech_elastic)
             #
-            # PUBLICATION-SAFE: no plastic components, so no FIP coupling risk.
+            # These CPFEM elastic responses are response-derived diagnostic inputs.
             ME_VAR_DIMS = [6, 8, 9, 13, 20, 21, 27, 34]
             CE_VAR_DIMS = [3, 4, 6]
             me = d_raw.monotonic_elastic.numpy()

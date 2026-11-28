@@ -8,17 +8,9 @@ config (L6b2 het_nll_both_50_15). Three proposals:
   M_B_distB  het_nll_both_50_15_distB   ← +4 lognormal_μ + 4 lognormal_σ
   M_C_distC  het_nll_both_50_15_distC   ← +4 p90 + 4 p99 (quantile-style)
 
-Decision criterion: per-cell R² on the new targets. R² > 0.50 ⇒ usable;
-> 0.70 ⇒ strong (worth promoting to v9b base for §4.2 voxel-level
-feature-conditional UQ).
-
-Why this might work where v7 σ-aux failed (R² < 0.35):
-  - Better features (ENRICHED_39 with voxel_geom_6 + schmid12 + sve_boundary)
-  - Better architecture (SAGE + max-pool + residual node head + L6b2 base)
-  - Multi-task synergy with related distributional targets
-  - Heteroscedastic NLL on max channels does NOT compete for the σ_log
-    target (σ_log is a separate supervised regression, σ_pn is a nuisance
-    parameter on the MAX channel).
+Per-cell R² is reported for the new targets. The lognormal scale target
+is a supervised output separate from the likelihood scale used for the
+grain maximum.
 
 Usage:
   python run_track_M_distshape.py                # train all 3 proposals

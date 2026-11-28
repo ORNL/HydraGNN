@@ -30,5 +30,5 @@ The graph/no-message recipe matches allocations and training protocol, but
 139264 neighbor-weight parameters become inactive when messages are removed.
 The result measures the effect of this ablation under that recipe, not a pure
 test of physical adjacency against equal active capacity or rewired graphs.
-Mechanical benefit is separate from maximum prediction and cannot substitute
-for the direct within-size maximum comparison requested by reviewers.
+The mechanical prediction analysis and the within-size maximum comparison
+assess different targets.

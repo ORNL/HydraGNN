@@ -481,9 +481,8 @@ def main():
             saved,
         ]
         hashes_before = {str(p): sha(p) for p in inputs}
-        assert (
-            hashes_before[str(pair / "baseline/best.pt")]
-            == completion["checkpoint_sha256"]
+        assert __import__("fip_release_paths").matches_published_hash(
+            pair / "baseline/best.pt", completion["checkpoint_sha256"]
         )
         best_result, best_parity = None, None
         fold_check = dict(

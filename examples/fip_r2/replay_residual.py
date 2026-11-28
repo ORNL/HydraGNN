@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from fip_release_paths import release_root
+from fip_release_paths import code_path, data_path
 
 
 def main():
@@ -36,21 +36,15 @@ def main():
     import numpy as np
     import torch
 
-    directory = (
-        release_root()
-        / "revision_R2/studies_2026_11_16/model_redevelopment/critical_grain/frozen_residual"
-    )
-    sys.path.insert(0, str(directory))
+    relative = "revision_R2/studies_2026_11_16/model_redevelopment/critical_grain/frozen_residual"
+    sys.path.insert(0, str(code_path(relative)))
     from model import FrozenResidualHead
 
-    checkpoint = (
-        directory
-        / "runs"
-        / args.source_version
-        / args.arm
-        / f"repeat{args.repeat}_fold{args.fold}"
-        / "best.pt"
+    run_key = (
+        f"{relative}/runs/{args.source_version}/{args.arm}/"
+        f"repeat{args.repeat}_fold{args.fold}"
     )
+    checkpoint = data_path(f"{run_key}/best.pt")
     digest = hashlib.sha256(checkpoint.read_bytes()).hexdigest()
     if digest != args.checkpoint_sha256:
         raise ValueError("Checkpoint differs from the published manifest")
@@ -86,7 +80,7 @@ def main():
         original, original_info = cache.original_model(inp, torch.device(args.device))
         # The published seal identifies selection before outer evaluation. Rebase
         # its path for this workspace; preserve its checkpoint identity and hash.
-        seal = json.loads(checkpoint.with_name("selected_head.json").read_text())
+        seal = json.loads(data_path(f"{run_key}/selected_head.json").read_text())
         assert (
             seal["selected_head_sha256"] == digest and seal["strict_reloaded"] is True
         )

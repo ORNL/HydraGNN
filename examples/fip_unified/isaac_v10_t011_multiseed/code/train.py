@@ -72,9 +72,7 @@ from losses import override_model_loss, install_batch_stash_hook  # noqa: E402
 
 BUCKET_TO_LSVE_LABEL = {0: "125 um", 1: "177 um", 2: "250 um", 3: "354 um", 4: "500 um"}
 
-# v9 result-naming convention (refactor 2026-05-06): symmetric 4-cell layout,
-# drop "_aux" suffix, group plots into multi-panel grids. See
-# `feedback_v9_result_naming_2026-05-06.md` for the contract.
+# Four fatigue cases share this column ordering across data splits and plots.
 _V9_CELL_KEYS = ("lcf_fs", "lcf_wp", "hcf_fs", "hcf_wp")
 _V9_SPLITS = ("train", "val", "test")
 
@@ -122,7 +120,7 @@ _V9_PG_AUX_TO_CELL_STAT: Dict[str, tuple] = {
     "hcf_wp_ve_mu_pergraph": ("hcf_wp", "ve_mu"),
 }
 
-# v9b mech QoI redesign (user 2026-05-06). Six entries, paper-clean:
+# Six graph-level mechanical quantities:
 #   monotonic: yield_stress (σ_y), hardening_modulus
 #   LCF cycle3: Wp_lcf (plastic energy), sigma_amp_lcf (stress amplitude)
 #   HCF cycle3: Wp_hcf (plastic energy), sigma_amp_hcf (stress amplitude)
@@ -137,22 +135,10 @@ _V9_MECH_QOI_NAMES = (
 
 
 # ---------------------------------------------------------------------------
-# Phase L4 — learnable residual / skip-connection on the per-grain MLP head.
-# ---------------------------------------------------------------------------
-# Diagnosis. v9 Phase L1/L3 parity plots show the per-grain head spreads its
-# bulk predictions reasonably but caps the upper tail at ~0.85 × true p99.
-# Hypothesis: gradient flow through the deep MLP head bottleneck attenuates
-# tail signal. A linear skip (encoder hidden → output) gives the head a free
-# "identity-equivalent at init" path: the wrapper learns RESIDUAL corrections
-# rather than the full mapping.
-#
-# Initialised so the wrapper is exactly the base MLPNode at epoch 0 (skip
-# weight = zeros). Becomes nonzero only as training proceeds. No effect on
-# bulk parameters; the only new params are `hidden_dim × output_dim`
-# weights for the skip projection (e.g. 48 × 8 = 384 floats).
-#
-# Usage. Set `Recipe.use_residual_node_head = True`. v9 Phase L4 cells use
-# this combined with the L3 winner loss (mc_huber or asym_huber, etc).
+# Learnable residual connection on the per-grain MLP head.
+# The zero-initialized linear skip leaves the initial predictions equal
+# to the base MLP and adds hidden_dim × output_dim weights.
+# Enable with Recipe.use_residual_node_head.
 import torch as _torch_for_residual
 
 
@@ -288,7 +274,7 @@ def default_config() -> Dict[str, Any]:
         "Verbosity": {"level": 1},
         "NeuralNetwork": {
             "Architecture": {
-                "mpnn_type": "PNA",  # user pref: keep mpnn fixed
+                "mpnn_type": "PNA",
                 "radius": 7,  # cp_config.json default
                 "max_neighbours": 30,
                 "periodic_boundary_conditions": False,
@@ -306,7 +292,7 @@ def default_config() -> Dict[str, Any]:
                     "relpos_crystal_z",
                     "is_periodic",
                 ],
-                "graph_pooling": "max",  # pool=sum is known-bad (Phase 1.0); ABLATION knob
+                "graph_pooling": "max",
                 "global_attn_engine": "",
                 "global_attn_type": "",
                 "pe_dim": 0,
@@ -833,13 +819,9 @@ def _evaluate(model, loader, fipds: FIPDataset, device) -> Dict[str, Dict[str, f
                                 true_raw = true_raw[valid]
                             pn_aux_running[k]["pred"].append(pred_raw)
                             pn_aux_running[k]["true"].append(true_raw)
-                    # Phase L5: capture log_σ outputs (4 channels per grain)
-                    # in TRANSFORMED (yeo-johnson normalized) space. We do NOT
-                    # inverse-transform σ — the per-cell yeo-johnson scaling
-                    # is monotonic but its inverse on σ alone is ill-posed
-                    # (σ is the std of a normalized distribution). For paper
-                    # purposes the σ ranking within a cell is the useful
-                    # signal; absolute scale is a secondary calibration step.
+                    # Save grain log-scale outputs in transformed target space.
+                    # A nonlinear inverse requires a prediction distribution
+                    # or its quantiles to recover a scale in physical units.
                     if K > K_super:
                         sigma_block = pn_g_full[:, K_super:K]  # (nn, 4)
                         pn_sigma_running.append(
@@ -1086,7 +1068,7 @@ def _evaluate(model, loader, fipds: FIPDataset, device) -> Dict[str, Dict[str, f
                 )
         out["pergrain_per_cell_hotspot"] = per_cell_hotspot
 
-        # 4-cell symmetric means (paper-grade headline metrics).
+        # Equal-weight mean across the four fatigue cases.
         def _mean_over_cells(key: str) -> float:
             vals = [
                 per_cell_hotspot[c][key]
@@ -1430,11 +1412,8 @@ def train_one(
     with open(res_dir / "run_metrics.json", "w") as f:
         json.dump(metrics, f, indent=2, default=float)
 
-    # ===== v9 result-naming refactor (2026-05-06) ==========================
-    # Replaces the old per-(split × output × plot-type) file explosion with
-    # wide CSVs (one per split×level) + multi-panel grid plots (one per
-    # stat-family). ~12× file reduction, symmetric 4-cell naming, no "_aux".
-    # See `feedback_v9_result_naming_2026-05-06.md` for the contract.
+    # Export one wide CSV per split and output level, and one multi-panel
+    # grid per statistic family.
     split_dataset_indices = {
         "train": fipds.splits.train,
         "val": fipds.splits.val,
@@ -1711,7 +1690,7 @@ def train_one(
     # 2 × 3 mech-QoI parity grid (test split only). Physics-grouped layout:
     #   row 1 (stress)  = [yield_stress, sigma_amp_lcf, sigma_amp_hcf]
     #   row 2 (other)   = [hardening_modulus, Wp_lcf, Wp_hcf]
-    # Columns = regime (monotonic / LCF / HCF). Compact, paper-clean.
+    # Columns correspond to the monotonic, LCF and HCF regimes.
     _MECH_PARITY_LAYOUT = [
         # row 1: stress-like quantities
         ("yield_stress", "monotonic"),
@@ -2047,14 +2026,8 @@ def train_one(
                         )
 
     # ===========================================================================
-    # MANDATORY UQ + diagnostic plots — call at the END of every run.
-    # ---------------------------------------------------------------------------
-    # User instruction (reinforced multiple times 2026-05-06): every training run
-    # MUST emit the full UQ plot set automatically. Each helper below is robust to
-    # missing inputs (no σ output → falls back gracefully). Failures here are
-    # NEVER allowed to kill the run — they're wrapped in try/except so the
-    # main training/eval results are preserved even if plotting blows up.
-    # See `feedback_always_emit_uq_plots_2026-05-06.md` in memory.
+    # Generate uncertainty and diagnostic plots after saving the results.
+    # Missing inputs or plot failures do not invalidate the saved results.
     # ---------------------------------------------------------------------------
     print("[train_one] generating UQ + diagnostic plot set...", flush=True)
     plot_helpers = [

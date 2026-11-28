@@ -4,6 +4,7 @@ import hashlib
 import json
 import numpy as np
 import pandas as pd
+from fip_release_paths import matches_published_hash
 
 HERE = Path(__file__).resolve().parent
 FROZEN = (
@@ -28,16 +29,16 @@ def main():
             for f in range(5):
                 source = FROZEN / f"gnn/repeat{r}_fold{f}"
                 ref = json.loads((source / "baseline/completion.json").read_text())
-                assert ref["checkpoint_sha256"] == sha(source / "baseline/best.pt")
+                assert matches_published_hash(source / "baseline/best.pt", ref["checkpoint_sha256"])
                 prep = json.loads((source / "preparation.json").read_text())
                 dest = HERE / f"repeat{r}_fold{f}" / name
                 done = json.loads((dest / "completion.json").read_text())
                 assert done["status"] == "complete"
                 assert done["device"] == ref["device"]
                 assert done["initial_state_sha256"] == prep["full_initial_state_sha256"]
-                assert done["checkpoint_sha256"] == sha(dest / "best.pt")
-                assert done["preprocessing_sha256"] == sha(
-                    source / "fitted_preprocessing.pkl"
+                assert matches_published_hash(dest / "best.pt", done["checkpoint_sha256"])
+                assert matches_published_hash(
+                    source / "fitted_preprocessing.pkl", done["preprocessing_sha256"]
                 )
                 assert done["permutations_sha256"] == sha(
                     source / "fitting_statistics.npz"

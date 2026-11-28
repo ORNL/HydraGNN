@@ -1,8 +1,7 @@
 """make_uq_plots.py — generate all six UQ diagnostic plots from
 mcd_predictions.csv across the 25 Track-E reps.
 
-Outputs go to v5_study/uq_plots/0N_<plot_name>/ — each plot in its own
-subfolder so the user can browse and pick which ones land in the paper.
+Outputs are written to one subdirectory per plot under v5_study/uq_plots/.
 
 Plots:
   01_calibration_curve   — empirical coverage vs nominal probability,

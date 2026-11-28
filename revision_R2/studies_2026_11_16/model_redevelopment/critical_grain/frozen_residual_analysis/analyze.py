@@ -112,7 +112,7 @@ def prepare_references():
 def verify_references():
     pinned = load(HERE / "reference_sources.json")
     for path, digest in pinned["reference_files"].items():
-        assert sha(path) == digest, (path, "pinned reference changed")
+        assert matches_published_hash(path, digest), (path, "pinned reference changed")
     return pinned
 
 
@@ -157,17 +157,15 @@ def gate():
             assert not (folder / "failure.json").exists()
             assert cp["original_outputs_preserved"] and cp["optimizer_head_only"]
             assert cp["paired_outer_inputs_and_legacy_arrays_exact"]
-            assert sha(folder / "best.pt") == cp["head_checkpoint_sha256"]
+            assert matches_published_hash(folder / "best.pt", cp["head_checkpoint_sha256"])
             seal = load(folder / "selected_head.json")
             assert (
                 seal["strict_reloaded"]
                 and seal["before_outer_target_extraction"]
                 and seal["before_outer_transform_cache"]
             )
-            assert (
-                seal["partition"] == part
-                and seal["selected_head_sha256"] == cp["head_checkpoint_sha256"]
-            )
+            assert seal["partition"] == part
+            assert matches_published_hash(folder / "best.pt", seal["selected_head_sha256"])
             assert cp["selected_identity"] == (cp["selected_epoch_zero_based"] == -1)
             assert cp["selected_stopping_score"] <= cp["identity_stopping_score"]
             assert [x["subset"] for x in cp["exports"]] == [

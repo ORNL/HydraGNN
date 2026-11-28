@@ -1,17 +1,16 @@
 PAIRED GRAIN-COUNT DIAGNOSTIC — PRESPECIFICATION
 16 November 2026
 
-Status at creation: only the grain-count metadata, existing feasibility report,
-and external consultation have been read. No outcome arrays have been loaded
-and no diagnostic results have been computed. This is an exploratory diagnostic
-of existing frozen predictions, not a new held-out model comparison.
+The protocol was specified before the diagnostic outcome arrays were loaded
+or analyzed. It uses frozen predictions on the previously evaluated cohort.
+This is an exploratory diagnostic, not a new held-out model comparison.
 
 Scope and data
 Use only the ten original-GNN outer-evaluation grain archives under
 revision_R2/studies_2026_11_15/data/grain_predictions_repeat{r}_fold{f}.npz.
-There are940 physical SVEs and two prediction repeats. No stopping fields,
-new encoder inference, model fitting, calibration, threshold fitting, or
-manuscript changes. Source arrays and existing studies remain unchanged.
+There are 940 physical SVEs and two prediction repeats. The diagnostic uses
+no stopping fields, new encoder inference, model fitting, calibration or
+threshold fitting. Source arrays remain unchanged.
 
 Metadata-only count support (count/min/median/max):
 125um:200/26/30/34;177um:199/79/83/88;250um:200/225/233/239;
@@ -89,7 +88,6 @@ simulation is included. Any apparent count trend may reflect several mechanisms;
 it neither establishes irreducible noise nor rules out improved representation,
 training,calibration or maximum readouts.
 
-Deliverables
-run_diagnostic.py,draw-level NPZ files,per-SVE sufficient-statistic arrays,
-complete metrics.csv and paired comparisons,source/identity verification.json,
-and a concise REPORT.txt. No paper figures or manuscript edits in this task.
+Outputs
+The script records draw-level arrays, per-SVE sufficient statistics, metrics,
+paired comparisons and source-identity checks.

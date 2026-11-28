@@ -105,9 +105,8 @@ def cell_score(tag: str, seed: int, *, calibrated: bool = False) -> Dict[str, fl
 
     `calibrated=True` reads the calibrated CSV (post-quantile-mapping).
 
-    2026-05-04: switched from pn_R²-centric ranking to a composite that
-    weights per-graph head R² + within-bucket pg_R² + top10_slope. pn_R²
-    is still reported but NOT optimised (per user feedback).
+    The composite combines graph maximum R², within-size graph maximum R²,
+    and the slope for the top decile. Grain R² is reported separately.
     """
     m = load_metrics(tag, seed) or {}
     out = {
@@ -142,8 +141,7 @@ def cell_score(tag: str, seed: int, *, calibrated: bool = False) -> Dict[str, fl
     out["top1_hit"] = float(tm.get("within_graph_top1_hit", float("nan")))
     out["top10pct_recall"] = float(tm.get("within_graph_top10pct_recall", float("nan")))
 
-    # Min per-bucket pg_R² — the "within-bucket evenness" metric the user
-    # wants to optimise. Read from per_size_breakdown.csv.
+    # Minimum graph-maximum R² across sizes on the test split.
     out["min_per_bucket_pg_r2"] = _min_per_bucket_pg_r2(tag, seed)
     return out
 
@@ -170,7 +168,7 @@ def _min_per_bucket_pg_r2(tag: str, seed: int) -> float:
 
 
 def composite_score(s: Dict[str, float]) -> float:
-    """Per-cell screening composite (per 2026-05-04 user pivot):
+    """Per-cell composite screening score:
 
         0.5 * pg_head_r2 + 0.3 * min_per_bucket_pg_r2 + 0.2 * top10_slope
 
@@ -208,8 +206,7 @@ def _select_winner(track_cells, key="pgmax_pearson", default=None):
 
 
 def detect_track_a_winner(default: str = "A4_pg_mech") -> str:
-    """Pick Track-A winner by per-graph max pearson (primary structural lift).
-    Falls back to A4_pg_mech (memory says mech_compact gives largest lift)."""
+    """Select the highest graph maximum Pearson correlation or use the default."""
     from manifest import TRACK_A
 
     return _select_winner(TRACK_A, key="pgmax_pearson", default=default) or default

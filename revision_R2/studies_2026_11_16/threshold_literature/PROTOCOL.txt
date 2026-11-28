@@ -80,7 +80,7 @@ quantiles/counts, boundary estimates, fallbacks and runtime. The primary
 comparison concerns the calibrated selector families against the original
 calibrated bridge and a common fixed-q50 GPD control; size-only comparisons
 establish whether any remaining predictive gain exceeds size information.
-No best outer-score method is automatically substituted into the manuscript.
+Outer scores do not trigger automatic method selection.
 
 Uncertainty
 Use 4000 paired SVE bootstrap resamples, stratified by size for pooled results.
@@ -99,10 +99,8 @@ accuracy diagnoses the map; it is neither out-of-sample microstructure
 prediction nor an accuracy ceiling. Never combine them with predictive
 methods in a performance ranking.
 
-Verification and presentation
+Verification
 Verify GPD likelihood against an independent optimizer, finite-count maximum
 against quadrature, EQD quantile definitions, ordered-test indexing, score
 information and predictive quadrature convergence. Verify all source hashes,
-fold identities, truth alignment and finite full-cohort outputs. Use the
-author's serif/LaTeX, boxed-axis figure style without titles and with short
-captions. Detailed protocols belong in supplementary text, not captions.
+fold identities, truth alignment and finite full-cohort outputs.

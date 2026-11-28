@@ -79,6 +79,6 @@ using the identical route, so calibration changes are not confused with encoder
 changes. No case-specific adoption based on outer results.
 
 Independently recompute metrics, selection and bootstrap results from saved data.
-Record provenance and output schema. Preserve all previous studies and manuscript.
+Record provenance and output schema. Preserve the source studies and their outputs.
 No neural optimizer update, additional epoch, target modification or checkpoint
 overwrite is permitted. Any further method decision is a separate explicit step.

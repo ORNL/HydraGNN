@@ -2,7 +2,7 @@
 
 No fitting, scaler refitting, model selection, or manuscript/source mutation.
 """
-from fip_release_paths import release_root
+from fip_release_paths import code_path, code_root, data_path
 import os
 
 os.environ.update(
@@ -24,15 +24,10 @@ import pandas as pd
 import torch
 from torch_geometric.loader import DataLoader
 
-WORK = Path(str(release_root() / ""))
+WORK = code_root()
 OUT = WORK / "revision_R2/studies_2026_11_15"
-FROZEN = WORK / "revision_restart_2026_10_05/new_studies/final_repeated_evaluation"
-ORIGINAL = Path(
-    str(
-        release_root()
-        / "examples/fip_revision_restart_20261005/final_repeated_evaluation/gnn/runner.py"
-    )
-)
+FROZEN = data_path("revision_restart_2026_10_05/new_studies/final_repeated_evaluation")
+ORIGINAL = code_path("examples/fip_revision_restart_20261005/final_repeated_evaluation/gnn/runner.py")
 spec = importlib.util.spec_from_file_location("frozen_runner", ORIGINAL)
 runner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(runner)

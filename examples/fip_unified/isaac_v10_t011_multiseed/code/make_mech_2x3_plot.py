@@ -1,6 +1,6 @@
 """make_mech_2x3_plot.py — 2×3 physics-grouped mech QoI parity & dist plots.
 
-Test split only. Compact paper-grade layout:
+Parities on the test split, arranged in two rows and three columns:
   Row 1 (stress)              = [yield_stress, sigma_amp_lcf, sigma_amp_hcf]
   Row 2 (energy / hardening)  = [hardening_modulus, Wp_lcf,  Wp_hcf]
   Cols                        = [monotonic, LCF, HCF]

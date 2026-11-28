@@ -3,7 +3,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 import hashlib, json
 import pandas as pd
-from fip_release_paths import stored_fingerprint
+from fip_release_paths import matches_published_hash, stored_fingerprint
 
 P = Path(__file__).resolve().parent
 ROOT = P.parents[2]
@@ -69,7 +69,7 @@ def main():
             assert sha(cache) == expected["output_sha256"]
             caches[name] = str(cache)
             cp = BASE / "gnn" / f"repeat{r}_fold{f}" / "baseline" / f"{name}.pt"
-            assert sha(cp) == stored_fingerprint(check["input_sha256"], cp)
+            assert matches_published_hash(cp, stored_fingerprint(check["input_sha256"], cp))
             paths.extend([cache, cp])
         pair = BASE / "gnn" / f"repeat{r}_fold{f}"
         paths.extend(

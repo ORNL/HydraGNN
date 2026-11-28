@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from fip_release_paths import release_root
+from fip_release_paths import code_path
 
 STUDIES = {
     "replay": "revision_R2/studies_2026_11_15/inference/replay_saved.py",
@@ -38,7 +38,7 @@ def main():
         "--show", action="store_true", help="Print the entrypoint without executing it."
     )
     args, rest = parser.parse_known_args()
-    path = release_root() / STUDIES[args.study]
+    path = code_path(STUDIES[args.study])
     if args.show:
         print(
             json.dumps(

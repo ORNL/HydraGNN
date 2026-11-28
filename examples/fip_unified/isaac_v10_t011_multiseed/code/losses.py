@@ -332,9 +332,8 @@ class _RankTopKHuberMC:
             + lam_topk * mean_k mean_g topk_huber_g(p[g, k], t[g, k])
             + lam_stdmatch * mean_k mean_g |std_g(p[k]) - std_g(t[k])|
 
-    The base Huber down-weight only subtracts lam_rank+lam_topk (NOT
-    lam_stdmatch) so the v5-paper convention is preserved: stdmatch was
-    an *additive* L1 term on top of full-weight MSE. Rank/topk are blends.
+    Ranking and top-K terms blend with Huber. The spread-matching term
+    adds a separate L1 penalty.
 
     Designed to PRESS on within-SVE rank + tail (top-1 hit, top-K recall)
     AND within-SVE dispersion of the per-grain MAX channels.
@@ -541,10 +540,8 @@ class _WassersteinHuber:
     where within-SVE distribution matching is the physical target
     (per-grain MAX of FIP per variant).
 
-    Restores the per-SVE rank+scale pressure that v5's stdmatch had
-    (per `mse_stdmatch_is_wasserstein_cousin_2026-05-05.md` memo) but
-    in proper Gaussian-W₂ form. Cite Givens & Shortt (1984) for the
-    closed form in the paper.
+    The loss compares the predicted and target Gaussian moments using the
+    closed-form squared Wasserstein distance (Givens and Shortt, 1984).
     """
 
     def __init__(
@@ -855,16 +852,8 @@ class _MSEGumbelTailWeighted:
 
 
 # ---------------------------------------------------------------------------
-# Phase L3 cheap tail-targeted losses (≤ 1.1× Huber speed, multi-channel safe)
-# ---------------------------------------------------------------------------
-# Diagnosis. v9 Phase L1/L6 parity plots show systematic upper-tail under-
-# prediction even when std_ratio ≈ 1.0 (L6_stdmatch_75 HCF/FS: bulk R²=0.94,
-# std_ratio=1.0, but predictions cap at p99_ratio=0.88 — visible as a kink
-# in the parity plot). std-match alone stretches the bulk without lifting
-# the tail. The mc_huber_*_*_* family is 5–25× slower (per-channel × per-
-# component × per-graph aggregations); not viable for a 100-trial HPO.
-# These four classes target the upper tail with a single forward pass and
-# at most one per-batch sort or quantile — each runs ≤ 1.1× plain Huber.
+# Upper-tail losses for multichannel outputs.
+# These losses use at most one sort or quantile calculation per batch.
 
 
 class _AsymmetricHuberLoss:
@@ -998,14 +987,9 @@ class _HeteroscedasticTopdecLoss:
     σ floor: clamp log_σ ≥ log_sigma_floor (default −3, i.e. σ ≥ 0.05) to
     prevent the NLL from collapsing to σ→0 early in training.
 
-    Why this is different from the failed v7 σ-aux approach. v7 P7 added
-    σ_target as a SUPERVISED regression target (Huber on σ_pred vs
-    σ_target); the σ R² hit ceiling 0.35 and the σ outputs drained
-    encoder capacity. Here σ is a NUISANCE PARAMETER inferred to make
-    NLL smaller — it gets gradient signal from how well it scales the
-    residual variance per-grain, not from matching a stationary target.
-    The model's freedom to predict large σ on hard grains and small σ on
-    easy grains is what should break the tail-plateau pattern.
+    The predicted scale is fitted through the likelihood without a separate
+    scale target. Each scale controls how the likelihood weights the grain
+    residual.
     """
 
     def __init__(
@@ -1139,8 +1123,7 @@ class _HeteroscedasticPergraphLoss:
          + Huber(μ_ve_mu, target_ve_mu)               averaged over 4 cells
          + Huber(μ_mech, target_mech)                 averaged over 5 mech QoIs
 
-    No topdec auxiliary at the per-graph level — per-batch top-decile of
-    ~16 SVEs is 1–2 SVEs, not enough gradient signal (user decision 2026-05-06).
+    The graph loss omits the top-decile auxiliary term.
 
     σ floor: log_σ ≥ log_sigma_floor (default −3 → σ ≥ 0.05).
 

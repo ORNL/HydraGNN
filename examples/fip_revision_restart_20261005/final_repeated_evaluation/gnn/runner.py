@@ -1,5 +1,5 @@
 """Matched fold-specific full joint SAGE recipe; outer inference after selection only."""
-from fip_release_paths import release_root
+from fip_release_paths import code_path, data_path
 import os
 
 os.environ.update(
@@ -24,14 +24,9 @@ import torch
 from torch_geometric.loader import DataLoader
 
 HERE = Path(__file__).resolve().parent
-WSL_RESTART = Path(str(release_root() / "examples/fip_revision_restart_20261005"))
-JOINT = WSL_RESTART / "joint_normalization_fcc"
-WINDOWS = Path(
-    str(
-        release_root()
-        / "revision_restart_2026_10_05/new_studies/final_repeated_evaluation"
-    )
-)
+JOINT = code_path("examples/fip_revision_restart_20261005/joint_normalization_fcc")
+FROZEN = "revision_restart_2026_10_05/new_studies/final_repeated_evaluation"
+WINDOWS = data_path(FROZEN)
 sys.path.insert(0, str(JOINT))
 import run as joint
 
@@ -58,7 +53,7 @@ def sync(dest):
 
 
 def load_partition(repeat, fold):
-    path = WINDOWS / "partitions.json"
+    path = data_path(f"{FROZEN}/partitions.json")
     assert joint.sha(path) == EXPECTED_PARTITIONS_SHA
     return next(
         (

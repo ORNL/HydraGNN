@@ -256,7 +256,7 @@ def prepare():
         "raw_truth_artifact_sha256": sha(OUT / "raw_truth940.npz"),
         "script_sha256": sha(Path(__file__)),
         "outputs": "predictions_long.csv: model,repeat,fold,dataset_idx,size_um,case,truth,prediction,target,units",
-        "outer_inference_gate": "Run stage requires root protocol selected_variant_frozen flag, or a frozen_selection.json with status frozen. No fits from prepare stage.",
+        "outer_inference_gate": "Run stage requires repeated-evaluation protocol selected_variant_frozen flag, or a frozen_selection.json with status frozen. No fits from prepare stage.",
     }
     dump("config.json", config)
     dump(
@@ -319,7 +319,7 @@ def run():
         )
     assert (
         frozen
-    ), "Wait for root frozen selection; outer regressor fits are not launched before variant choice."
+    ), "The model variant must be fixed before fitting outer-fold regressors."
     assert not (
         OUT / "predictions_long.csv"
     ).exists(), "Do not silently refit completed final predictions."

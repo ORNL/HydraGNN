@@ -70,7 +70,7 @@ are distinct from tolerant repeated original inference. Original file hash/full
 model state including buffers must remain unchanged; original gradients absent.
 New nonfinite predictions/losses/gradients fail the fit, never fall back to
 identity. Keep/count finite negative predictions. Preserve all failures/partials.
-No automatic scientific restart, overwrite, calibration search or manuscript edit.
+No automatic restart, checkpoint overwrite or calibration search is permitted.
 
 Export original transformed/raw grain and graph means, original labels/masks,
 new residual grain predictions and full-N maxima, cases, original point-output

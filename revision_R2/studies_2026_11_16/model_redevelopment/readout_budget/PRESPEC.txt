@@ -3,7 +3,7 @@ Frozen before new diagnostic outcomes: 16 November 2026
 
 Scope: reuse the ten saved HGB grouped-OOF summary matrices and corresponding
 outer production features. No encoder/tree fitting, new grain inference, new
-outer-label selection, manuscript modification or production-model adoption.
+selection using outer responses or replacement of the evaluated model.
 This is exploratory development evidence on the reused940-SVE cohort.
 
 First reproduce BOTH existing same_case/ridge100_raw and all_cases/ridge100_raw

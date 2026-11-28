@@ -3,14 +3,12 @@
 Reads run_metrics.json from M_B_logmu_logsigma_seed{42,43,44,45,46} run dirs
 and reports mean ± std for the key per-cell metrics:
 
-  - HCF top-1 hit rate (paper headline)
+  - HCF top-1 hit rate
   - σ_log R² per cell
   - μ_log R² per cell
   - max R² per cell
   - 4-cell mean top-1
 
-Decision criterion: M_B σ_log R² > 0.5 with std < 0.15 in HCF cells →
-robust enough to promote M_B to v9b base.
 """
 from __future__ import annotations
 from fip_release_paths import release_root
@@ -162,7 +160,7 @@ def main():
             f"  {c:<10s}  {s['mean']:>+8.3f}  {s['std']:>8.3f}  {s['min']:>+8.3f}  {s['max']:>+8.3f}  {ps}"
         )
     print()
-    print(" Per-cell MAX R² (paper main outcome — vs L6b2 baseline)")
+    print(" Per-cell maximum R² relative to the L6b2 baseline")
     print("  " + "-" * 86)
     for c in CELLS:
         per_seed = []

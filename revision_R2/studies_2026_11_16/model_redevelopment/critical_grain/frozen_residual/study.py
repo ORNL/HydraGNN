@@ -19,6 +19,7 @@ import traceback
 sys.dont_write_bytecode = True
 import numpy as np
 import torch
+from fip_release_paths import matches_published_hash
 from cache import (
     HERE,
     PARENT,
@@ -96,13 +97,11 @@ def prepare(inp):
         assert report["source_manifest"] == sources() and report["partition"] == part
         for name, digest in report["files"].items():
             assert sha(dest / name) == digest
-        assert (
-            sha(inp["pair"] / "baseline/best.pt")
-            == report["original_checkpoint"]["sha256"]
+        assert matches_published_hash(
+            inp["pair"] / "baseline/best.pt", report["original_checkpoint"]["sha256"]
         )
-        assert (
-            sha(inp["pair"] / "fitted_preprocessing.pkl")
-            == report["preprocessing_sha256"]
+        assert matches_published_hash(
+            inp["pair"] / "fitted_preprocessing.pkl", report["preprocessing_sha256"]
         )
         return report
     dest.mkdir(parents=True, exist_ok=False)

@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import Ridge
+from fip_release_paths import matches_published_hash
 
 P = Path(__file__).resolve().parent
 ROOT = P.parents[2]
@@ -196,7 +197,7 @@ def main():
     selection = json.loads((P / "selection.json").read_text())
     choices = selection["decisions"]
     for path, digest in selection["hashes"].items():
-        assert sha(path) == digest
+        assert matches_published_hash(path, digest), path
     priorpath = OLD / "baselines/graph_calibration_predictions.csv"
     publishedpath = OLD / "bridge/predictions_long.csv"
     tailpath = OLD / "baselines/graph_tail_summaries.csv"

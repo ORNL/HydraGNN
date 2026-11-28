@@ -105,7 +105,7 @@ TRACK_A: List[Dict[str, Any]] = [
     {
         "tag": "A0_control",
         "extra": {"Recipe": {"use_per_graph_target": False, "graph_attr_source": None}},
-        "note": "Replicates v3 F1 (per-grain only, no graph_attr). Sanity baseline.",
+        "note": "Grain-only reference with no graph attributes.",
     },
     {
         "tag": "A1_pg_head",
@@ -120,14 +120,14 @@ TRACK_A: List[Dict[str, Any]] = [
                 "graph_attr_source": "log_n_nodes",
             }
         },
-        "note": "log(N_grains) as graph attribute; absorbs LS scaling without graph head.",
+        "note": "Log grain count as a graph attribute, with no per-graph head.",
     },
     {
         "tag": "A3_pg_logN",
         "extra": {
             "Recipe": {"use_per_graph_target": True, "graph_attr_source": "log_n_nodes"}
         },
-        "note": "A1+A2 combined. Most likely v4 winner if A1 alone shows lift.",
+        "note": "Combines a direct per-graph maximum head with log grain count as a graph attribute.",
     },
     {
         "tag": "A4_pg_mech",
@@ -137,7 +137,7 @@ TRACK_A: List[Dict[str, Any]] = [
                 "graph_attr_source": "mech_compact",
             }
         },
-        "note": "20-d CPFEM mech responses (monotonic_plastic + cyclic_plastic + cyclic_elastic). Memory says +5x parity on cp3d_v2. INTERNAL ONLY — plastic components risk leakage; not paper-safe.",
+        "note": "Diagnostic inputs: 20 CPFEM mechanical response components from monotonic plastic, cyclic plastic and cyclic elastic simulations. This variant requires simulated responses as inputs.",
     },
     {
         "tag": "A4e_pg_mechE",
@@ -147,7 +147,7 @@ TRACK_A: List[Dict[str, Any]] = [
                 "graph_attr_source": "mech_compact_elastic",
             }
         },
-        "note": "11-d COMPACT ELASTIC-ONLY mech response (only dims with meaningful inter-SVE variance — see dataset.py:'mech_compact_elastic'). Publication-safe — no plastic FIP coupling. Compare against A4 to quantify how much of mech_compact's lift is plastic leakage vs. real.",
+        "note": "Diagnostic inputs: 11 selected CPFEM elastic response components (mech_compact_elastic). This variant requires simulated responses as inputs.",
     },
     {
         "tag": "A5_pg_bucket",
@@ -167,14 +167,14 @@ TRACK_A: List[Dict[str, Any]] = [
                 "graph_attr_source": "agg_plus_mech",
             }
         },
-        "note": "38-d aggregate microstructure + mech responses. Most informative graph_attr available.",
+        "note": "Diagnostic inputs: 38 graph attributes combining aggregate microstructure and CPFEM mechanical responses.",
     },
 ]
 TRACK_G: List[Dict[str, Any]] = [
     {
         "tag": "G0_aux_mu",
         "extra": {"Recipe": {"aux_targets": ["gumbel_mu"], "aux_task_weights": [0.5]}},
-        "note": "Aux head: per-grain Gumbel μ alongside MAX. Cheapest aux.",
+        "note": "Auxiliary head predicts per-grain Gumbel location alongside the maximum.",
     },
     {
         "tag": "G1_aux_mu_beta",
@@ -194,7 +194,7 @@ TRACK_G: List[Dict[str, Any]] = [
                 "aux_task_weights": [0.3, 0.3],
             }
         },
-        "note": "Smoother tail-statistic targets (p99, top-k mean). Easier to fit than max.",
+        "note": "Auxiliary targets are the 99th percentile and the mean of the top-k values.",
     },
     {
         "tag": "G3_aux_full",
@@ -211,7 +211,7 @@ TRACK_G: List[Dict[str, Any]] = [
                 "aux_task_weights": [0.3, 0.3, 0.3, 0.3, 0.5, 0.5],
             }
         },
-        "note": "All aux columns. Maximal regularization signal at cost of training stability.",
+        "note": "Uses all auxiliary target columns.",
     },
 ]
 TRACK_L: List[Dict[str, Any]] = [
@@ -229,7 +229,7 @@ TRACK_L: List[Dict[str, Any]] = [
             "NeuralNetwork": {"Training": {"loss_function_type": "huber"}},
             "Recipe": {"loss_recipe": None},
         },
-        "note": "HydraGNN-native huber. Bug-fixed: not via loss_recipe.",
+        "note": "Uses the HydraGNN Huber loss.",
     },
     {
         "tag": "L2_phtopk",
@@ -258,7 +258,7 @@ TRACK_B: List[Dict[str, Any]] = [
                 "loss_recipe": "mse_stdmatch_50",
             }
         },
-        "note": "Baseline = A3*. Sanity check that running through TRACK_B harness reproduces existing A3_pg_logN_stdmatch_l50 metrics.",
+        "note": "Track B reference configuration uses A3_pg_logN_stdmatch_l50.",
     },
     {
         "tag": "B1_peak_topk_05_15",
@@ -269,7 +269,7 @@ TRACK_B: List[Dict[str, Any]] = [
                 "loss_recipe": "peak_huber_topk_05_15",
             }
         },
-        "note": "anik production winner: alpha=0.5, beta=0.35, gamma=0.15. Anik top-1 = 0.35 vs baseline 0.06; biggest theoretical lift.",
+        "note": "Huber, pairwise ranking and top-K mixture (alpha=0.5, beta=0.35, gamma=0.15).",
     },
     {
         "tag": "B2_peak_topk_05_25",
@@ -280,7 +280,7 @@ TRACK_B: List[Dict[str, Any]] = [
                 "loss_recipe": "peak_huber_topk_05_25",
             }
         },
-        "note": "More top-K emphasis: gamma=0.25; untested on fip_unified.",
+        "note": "Top-K loss weight gamma=0.25.",
     },
     {
         "tag": "B3_rank_huber_05",
@@ -291,7 +291,7 @@ TRACK_B: List[Dict[str, Any]] = [
                 "loss_recipe": "rank_huber_05",
             }
         },
-        "note": "Pure pairwise rank blend (alpha=0.5). Anik top-1 = 0.21.",
+        "note": "Pairwise ranking blend with alpha=0.5.",
     },
     {
         "tag": "B4_listmle_05",
@@ -302,7 +302,7 @@ TRACK_B: List[Dict[str, Any]] = [
                 "loss_recipe": "listmle_05",
             }
         },
-        "note": "Plackett-Luce listwise NLL of true ranking. Smoke-tested only on anik (negative R^2 there, but anik dataset was corrupted at the time). Untested on clean fip_unified.",
+        "note": "Plackett-Luce listwise negative log-likelihood of the true ranking.",
     },
     {
         "tag": "B5_a5_stdmatch",
@@ -313,7 +313,7 @@ TRACK_B: List[Dict[str, Any]] = [
                 "loss_recipe": "mse_stdmatch_50",
             }
         },
-        "note": "A5 base (5-d size_bucket onehot) + same std-match. A5 had the highest top-1 (0.14) in the architecture ablation but lacked the std-match term; this combines both.",
+        "note": "A5 five-component size one-hot input combined with the spread-matching loss.",
     },
     {
         "tag": "C1_a5_stdmatch_l75",
@@ -346,7 +346,7 @@ TRACK_B: List[Dict[str, Any]] = [
                 "loss_recipe": "peak_huber_topk_05_15",
             }
         },
-        "note": "A5 + anik production loss (alpha=0.5, gamma=0.15). On A3 base it hurt top-1; with A5's bucket conditioning it might now help (the architecture-loss interaction matters).",
+        "note": "A5 with peak Huber, pairwise ranking and top-K loss (alpha=0.5, gamma=0.15).",
     },
     {
         "tag": "C4_a5_peak_topk_05_30",
@@ -368,7 +368,7 @@ TRACK_B: List[Dict[str, Any]] = [
                 "loss_recipe": "mse_stdmatch_100",
             }
         },
-        "note": "A3 + lambda=1.00 control. If large lambda lifts A3's top-1 (0.06 -> 0.12 with l=0.5) further, lambda is the knob; if not, the bucket conditioning is doing the work.",
+        "note": "A3 with spread-matching weight lambda=1.00.",
     },
     {
         "tag": "D1_a5_gumbel_50_50",
@@ -401,7 +401,7 @@ TRACK_B: List[Dict[str, Any]] = [
                 "loss_recipe": "mse_gumbel_tw_05_30",
             }
         },
-        "note": "A5 + Gumbel-CDF tail-weighted MSE (alpha=0.5, k=3.0). Smooth upper-tail emphasis, Gumbel-aware. Direct top-1 lever.",
+        "note": "A5 with Gumbel-CDF tail-weighted MSE (alpha=0.5, k=3.0).",
     },
     {
         "tag": "D4_a5_gumbel_tw_08_30",
@@ -457,7 +457,7 @@ TRACK_B: List[Dict[str, Any]] = [
                 "loss_recipe": "mse_stdmm_75_50",
             }
         },
-        "note": "A5 + C1's lam_std=0.75 + max-margin (lam_mar=0.5). Combines C1's beta-recovery improvement with direct argmax pressure.",
+        "note": "A5 with spread matching (lam_std=0.75) and within-SVE max-margin loss (lam_mar=0.5).",
     },
     {
         "tag": "F1_a5_stdmatch_l75_globalz",
@@ -469,7 +469,7 @@ TRACK_B: List[Dict[str, Any]] = [
                 "per_grain_transform": "zscore",
             }
         },
-        "note": "Same as C1 but per_grain_transform=zscore (global) rather than zscore_per_bucket. Tests claim from 11_grain_vs_svemax_qa.md that the per-grain MAX PDFs are size-invariant, hence per-bucket and global z-score are equivalent.",
+        "note": "C1 with global z-score scaling for grain targets in place of size-bucket scaling.",
     },
     {
         "tag": "G0_a5_C1_normedges",
@@ -481,7 +481,7 @@ TRACK_B: List[Dict[str, Any]] = [
                 "use_edge_cols": ["edge_length"],
             }
         },
-        "note": "C1 with edge_attr now standardized via normalize_edges (default True). SAGE does not consume edge features, so this should match C1's metrics to sampling noise. Sanity check.",
+        "note": "C1 with standardized edge attributes. Its SAGE layers do not consume these edge attributes.",
     },
     {
         "tag": "G1_a5_PNA_alledges",
@@ -515,7 +515,7 @@ TRACK_B: List[Dict[str, Any]] = [
                 ],
             },
         },
-        "note": "PNA backbone + 7 standardized edge features. Default aggregators (mean+min+max+std) and graph_pooling=max from BASE_RECIPE. Tests whether richer edge physics + PNA's multi-aggregator improves over SAGE.",
+        "note": "PNA backbone with seven standardized edge features, mean/min/max/std aggregators and maximum graph pooling.",
     },
     {
         "tag": "H1_a5_yield_stress",
@@ -699,7 +699,7 @@ TRACK_B: List[Dict[str, Any]] = [
                 ],
             }
         },
-        "note": "I1 + 2 direct Gumbel aux heads (μ, β) computed by method of moments from within-SVE per-grain MAX values. Closes §3.6 paper story with direct distribution prediction.",
+        "note": "I1 plus two direct Gumbel auxiliary heads. Within-SVE grain maxima supply the method-of-moments targets for location and scale.",
     },
     {
         "tag": "K2_a5_MTL_with_gumbel_lpscale",
@@ -758,7 +758,7 @@ TRACK_B: List[Dict[str, Any]] = [
                 ],
             }
         },
-        "note": "K1 + cyc_low_plastic_strain pre-multiplied by 1e10 then zscore (vs K1's plain zscore on raw 1e-10 values). Tests whether numerical conditioning at training time fixes the MTL drop (0.85 single-task → 0.40 K1) on this target.",
+        "note": "K1 with cyc_low_plastic_strain multiplied by 1e10 before z-score scaling. K1 scales the unmodified values.",
     },
     {
         "tag": "K3_a5_MTL_gumbel_perbucket",
@@ -817,7 +817,7 @@ TRACK_B: List[Dict[str, Any]] = [
                 ],
             }
         },
-        "note": "K2 + per-bucket zscore for Gumbel μ, β (vs K1/K2's pooled zscore). Bucket-conditional CV varies 7× across SVE sizes for β — per-bucket should improve β prediction substantially.",
+        "note": "K2 with per-size-bucket z-score scaling for Gumbel location and scale.",
     },
     {
         "tag": "J1_a5_MTL_trimmed_SAGE",
@@ -876,7 +876,7 @@ TRACK_B: List[Dict[str, Any]] = [
                 ],
             }
         },
-        "note": "MTL with trimmed feature set: schmid12 + 6 grain-shape + voxel_geom = 24 dims (vs 32 in I1). Drops quat / perimeter / Iuv / I2 per Q2b permutation importance.",
+        "note": "Uses 24 grain inputs from schmid12, six grain-shape features and voxel geometry. Omits quaternion, perimeter, Iuv and I2 relative to I1.",
     },
     {
         "tag": "I2_a5_MTL_full_PNA",
@@ -947,7 +947,7 @@ TRACK_B: List[Dict[str, Any]] = [
                 ],
             },
         },
-        "note": "Full MTL with PNA backbone + 7 standardized edge features + 7 mech aux QoIs. Final paper headline cell.",
+        "note": "Multitask PNA model with seven standardized edge features and seven auxiliary mechanical targets.",
     },
     {
         "tag": "H7_a5_cyc_low_plastic_strain",
@@ -960,7 +960,7 @@ TRACK_B: List[Dict[str, Any]] = [
                 "per_graph_transform": "zscore",
             }
         },
-        "note": "Per-graph head predicts cyclic plastic strain amplitude at low strain (Δε=0.001, near-zero plasticity) per Anto 2026. Original yeo_johnson collapsed to all-zero predictions on tiny values (~3e-10); zscore handles the scale cleanly since the range/std ratio is well-defined.",
+        "note": "Per-graph cyclic plastic strain amplitude at low strain (Δε=0.001), with z-score scaling.",
     },
 ]
 TRACK_M: List[Dict[str, Any]] = [
@@ -1079,7 +1079,7 @@ TRACK_B_BETA: List[Dict[str, Any]] = [
     _make_track_b_cell(
         tag="B1_logbeta",
         beta_spec_override={"transform": "log"},
-        note="B1: log(β) reparameterisation. β is positive ~10^-4; log + zscore may recover learnable signal lost to compressed scale.",
+        note="Log transformation followed by z-score scaling for Gumbel scale.",
     ),
     _make_track_b_cell(
         tag="B2_yeojohnson_beta",
@@ -1094,7 +1094,7 @@ TRACK_B_BETA: List[Dict[str, Any]] = [
     _make_track_b_cell(
         tag="B5_w3_beta",
         beta_spec_override={"transform": "zscore", "loss_weight": 1.7320508075688772},
-        note="B5: post-zscore loss_weight = √3 on β; effective β-MSE upweighting = 3× relative to other aux columns. Tests whether the head needs more gradient pressure rather than better conditioning.",
+        note="Loss weight of √3 gives a threefold weight to squared error on Gumbel scale.",
     ),
 ]
 TRACK_BC_BETA: List[Dict[str, Any]] = [
@@ -1106,7 +1106,7 @@ TRACK_BC_BETA: List[Dict[str, Any]] = [
     _make_track_b_cell(
         tag="BC2_w5_beta",
         beta_spec_override={"transform": "zscore", "loss_weight": 2.23606797749979},
-        note="1.C: heavier loss reweighting (√5 ≈ 2.24, β-MSE × 5) — pushes the gradient pressure further on the same setup that B5 used.",
+        note="Loss weight of √5 gives a fivefold weight to squared error on Gumbel scale.",
     ),
 ]
 TRACK_NOBETA: List[Dict[str, Any]] = [
@@ -1162,7 +1162,7 @@ TRACK_NOBETA: List[Dict[str, Any]] = [
                 ],
             },
         },
-        "note": "Chosen-cell M1 minus the β aux head. Eight aux outputs: 7 mech QoIs + within-SVE µ. β replaced at inference by a training-set σ_pop estimate.",
+        "note": "M1 with the Gumbel scale head omitted. The eight auxiliary outputs are seven mechanical targets and the within-SVE location. Inference uses the training-set population standard deviation to estimate scale.",
     }
 ]
 
@@ -1219,7 +1219,7 @@ TRACK_TM: List[Dict[str, Any]] = [
     _make_track_tm_cell(
         tag="TM1_phtk_05_15",
         loss_recipe="peak_huber_topk_05_15",
-        note="peak_huber_topk alpha=0.5 gamma=0.15 beta=0.35 - anik production winner; mild top-decile upweight on top of huber + pairwise rank.",
+        note="Peak Huber, pairwise ranking and top-K mixture with alpha=0.5, gamma=0.15 and beta=0.35.",
     ),
     _make_track_tm_cell(
         tag="TM2_phtk_05_30",
@@ -1244,7 +1244,7 @@ TRACK_TM: List[Dict[str, Any]] = [
     _make_track_tm_cell(
         tag="TM6_gumbel_tw_05_50",
         loss_recipe="mse_gumbel_tw_05_50",
-        note="Gumbel-CDF tail-weighted MSE alpha=0.5 k=5.0 - more aggressive tail upweight (k controls steepness; k=5 vs k=3 lifts tail weight ~10x).",
+        note="Gumbel-CDF tail-weighted MSE with alpha=0.5 and k=5.0.",
     ),
 ]
 
@@ -1300,7 +1300,7 @@ def make_track_d(loss_label: str, loss_value: str) -> List[Dict[str, Any]]:
                             "aux_pergraph_targets": base_aux if has_mtl else None,
                         },
                     },
-                    "note": f"Phase A2 disambiguation: dropout={dp}, mtl={has_mtl}, loss={loss_value}. Pins the dropout/MTL/loss contributions to the S1(i) 0.554 -> 0.591 lift.",
+                    "note": f"Ablation configuration: dropout={dp}, mtl={has_mtl}, loss={loss_value}.",
                 }
             )
     return out
@@ -1492,13 +1492,13 @@ _PNA_V4_X_BLOCKS_CROSSVAR = _PNA_V4_X_BLOCKS_ENRICHED + [
 TRACK_PNA_V4: List[Dict[str, Any]] = [
     _make_pna_v4_cell(
         tag="P0_pna_baseline_v4",
-        note="Phase 2 P0: PNA + 7 edges baseline on v4. trial 6 hyperparams, 8-aux MTL, peak_huber_topk_05_30 loss, batch=64. Reference for all later PNA-v4 phases.",
+        note="PNA reference on v4 with seven edge features, eight auxiliary targets, peak_huber_topk_05_30 loss and batch size 64.",
     ),
     _make_pna_v4_cell(
         tag="P1_pna_edgexform",
         arch_overrides={"edge_features": list(_PNA_V4_EDGE_11)},
         recipe_overrides={"use_edge_cols": list(_PNA_V4_EDGE_11)},
-        note="Phase 3 P1: P0 + 4 physics-aware edge transforms (1/edge_length, RBF[2um], cos+sin misor). edge_dim=11. Tests proximity-prior + low/high-angle GB physics.",
+        note="P0 plus four edge transforms: inverse edge length, a radial basis function with length scale 2 µm, and cosine and sine of misorientation.",
     ),
     _make_pna_v4_cell(
         tag="P2_pna_nodexform",
@@ -1507,7 +1507,7 @@ TRACK_PNA_V4: List[Dict[str, Any]] = [
             "use_edge_cols": list(_PNA_V4_EDGE_11),
             "use_x_blocks": list(_PNA_V4_X_BLOCKS_ENRICHED),
         },
-        note="Phase 4 P2: P1 + enhanced node features. node_dim=38: default 15 + voxel_geom + schmid12 + 5 derived (log_volume, inv_volume, surface_to_vol, schmid_asymmetry, schmid_std). Tests rich microstructure input.",
+        note="P1 plus voxel geometry, sorted Schmid factors and five derived features (log volume, inverse volume, surface-to-volume ratio, Schmid asymmetry, Schmid standard deviation). Total node dimension is 38.",
     ),
     _make_pna_v4_cell(
         tag="P3_pna_crossvariant",
@@ -1516,7 +1516,7 @@ TRACK_PNA_V4: List[Dict[str, Any]] = [
             "use_edge_cols": list(_PNA_V4_EDGE_11),
             "use_x_blocks": list(_PNA_V4_X_BLOCKS_CROSSVAR),
         },
-        note="Phase 5 P3 (the v4 thesis test): P2 + cross-variant within-grain features (HCF/FS, LCF/WP, HCF/WP — 10 cols each = 30). node_dim=68. Drops 58 NaN-HCF graphs (998 -> 940). Target: pg_R^2 >= 0.65.",
+        note="Diagnostic configuration adding 30 simulated within-grain response features from HCF/FS, LCF/WP and HCF/WP to P2. Total node dimension is 68. Excludes 58 graphs with missing HCF responses (998 to 940).",
     ),
     _make_pna_v4_cell(
         tag="P6_pna_kitchen_sink",
@@ -1575,7 +1575,7 @@ TRACK_PNA_V4: List[Dict[str, Any]] = [
                 },
             ],
         },
-        note="Kitchen-sink: P1 edges + P2 enriched node features + always-on residuals + 8 per-grain aux targets covering (a) within-grain LCF/FS distribution shape and (b) cross-variant per-grain MAXes. NaN-HCF graphs dropped (998 -> 940); per-grain NaN cells excluded from metrics + parity at eval time via per_grain_aux_nan_mask.",
+        note="P1 edge features and P2 enriched node inputs with residuals and eight grain auxiliary targets covering LCF/FS distribution shape and cross-variant grain maxima. Excludes graphs with missing HCF responses (998 to 940) and masks missing grain auxiliary values during evaluation.",
     ),
 ]
 PROMOTE_EXTRA_SEEDS = [137, 2024]
@@ -1867,7 +1867,7 @@ def make_v7_kitchen_sage(
             "NeuralNetwork": {"Architecture": arch, "Training": train},
             "Recipe": recipe,
         },
-        "note": "v7 SAGE kitchen-sink: 14 per-graph aux + 6 per-grain aux = 20 multi-task outputs (σ targets dropped per P8 result).",
+        "note": "SAGE with 14 graph and six grain auxiliary outputs. The auxiliary standard-deviation targets are omitted.",
     }
 
 

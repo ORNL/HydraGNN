@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from fip_release_paths import rebase_path, release_root
+from fip_release_paths import code_path, code_root, data_path, rebase_path
 
 
 def main():
@@ -19,17 +19,17 @@ def main():
         help="Import neural modules using the installed scientific environment.",
     )
     args = parser.parse_args()
-    paths = (
-        list((ROOT / "examples").rglob("*.py"))
-        + list((ROOT / "revision_R2").rglob("*.py"))
-        + [ROOT / "fip_release_paths.py"]
+    manifest = json.loads(code_path("FIP_CODE_MANIFEST.json").read_text(encoding="utf-8"))
+    paths = sorted(
+        {code_path(name) for name in manifest["files"] if name.endswith(".py")}
+        | {code_path("fip_release_paths.py")}
     )
     for path in paths:
+        assert path.is_file() and path.is_relative_to(code_root()), path
+    for path in paths:
         compile(path.read_text(encoding="utf-8"), str(path), "exec")
-    assert (
-        rebase_path("/relocated/source/examples/data/full_data_v5.pt")
-        == release_root() / "examples/data/full_data_v5.pt"
-    )
+    raw_graphs = "examples/cpfem_fip_data/outputs/full_data_v5.pt"
+    assert rebase_path(f"/relocated/source/{raw_graphs}") == data_path(raw_graphs)
     imported = []
     if args.imports:
         for name, relative in [
@@ -42,7 +42,7 @@ def main():
                 "revision_R2/studies_2026_11_15/bridge/evaluate_bridges.py",
             ),
         ]:
-            path = ROOT / relative
+            path = code_path(relative)
             sys.path.insert(0, str(path.parent))
             spec = importlib.util.spec_from_file_location(name, path)
             module = importlib.util.module_from_spec(spec)

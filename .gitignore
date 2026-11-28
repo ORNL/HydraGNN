@@ -28,3 +28,12 @@ exporter.log
 **/*.csv
 **/*.csv.gz
 **/__pycache__/
+
+# Downloaded FIP archives, fixed-model weights and data integrity records
+/final_models/
+/FIP_analysis_results/
+/FIP_*.zip
+/FILE_MANIFEST.json
+/SHA256SUMS
+**/*.pt
+**/*.hdf5

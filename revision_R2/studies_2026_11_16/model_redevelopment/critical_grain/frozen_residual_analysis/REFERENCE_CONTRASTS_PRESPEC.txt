@@ -1,10 +1,9 @@
-FIXED REPORTING CONTRASTS REQUESTED BY ROOT
+FIXED REFERENCE CONTRASTS
 16 November 2026, specified before any new residual outcome has been opened.
 
-Root requested an immediately actionable comparison with established calibrated
-bridge/summary routes, including every fixed new route. This adds reporting
-contrasts only; the twenty-head training, routes, calibrators, primary endpoint,
-bootstrap draws and core analysis are unchanged.
+The analysis compares each fixed residual prediction route with established
+calibrated bridge and summary routes. The twenty head fits, prediction routes,
+calibrators, primary endpoint and bootstrap draws follow the core protocol.
 
 For each arm and each of its five already fixed routes, compare with the original
 production bridge/Ridge10 and original summary/Ridge100, all four cases, pooled

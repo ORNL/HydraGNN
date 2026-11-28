@@ -10,9 +10,8 @@ Aggregate (across 25 reps):
   - per-cell ratio σ_e / σ_total (epistemic dominance)
   - per-cell Pcov at z=1.65 with combined σ_total
 
-Also reports cross-rep R² mean ± std for the σ_log channels (Phase M
-distinguishing finding) — confirms the σ_log learnability across the
-5×5 grid.
+Also reports the mean and standard deviation of R² across repetitions
+for the log-scale outputs.
 
 Usage:
   python aggregate_mcd_v9c.py

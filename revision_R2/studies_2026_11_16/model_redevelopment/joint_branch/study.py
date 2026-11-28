@@ -22,11 +22,12 @@ sys.dont_write_bytecode = True
 import numpy as np
 import pandas as pd
 import torch
+from fip_release_paths import data_path, matches_published_hash
 from torch_geometric.loader import DataLoader
 
 HERE = Path(__file__).resolve().parent
 WORK = HERE.parents[3]
-FROZEN = WORK / "revision_restart_2026_10_05/new_studies/final_repeated_evaluation"
+FROZEN = data_path("revision_restart_2026_10_05/new_studies/final_repeated_evaluation")
 sys.path.insert(0, str(WORK / "revision_R2/studies_2026_11_15/inference"))
 import replay_saved as replay
 from branch_model import JointRawBranch, balanced_score
@@ -262,11 +263,11 @@ def prepare(inp):
         assert report["source_manifest"] == source_manifest()
         assert report["partition"] == p
         assert report["paired_full_state_sha256"] == joint.state_hash(a)
-        assert report["preprocessing_sha256"] == sha(
-            inp["pair"] / "fitted_preprocessing.pkl"
+        assert matches_published_hash(
+            inp["pair"] / "fitted_preprocessing.pkl", report["preprocessing_sha256"]
         )
-        assert report["source_preparation_sha256"] == sha(
-            inp["pair"] / "preparation.json"
+        assert matches_published_hash(
+            inp["pair"] / "preparation.json", report["source_preparation_sha256"]
         )
         assert report["saved_batch_orders_sha256"] == array_sha(inp["permutations"])
         assert report["raw_source_sha256"] == inp["raw_source_sha256"]
@@ -629,11 +630,11 @@ def fit(inp, arm, device, release):
         initial = preparation_dir(part) / "initial_state.pt"
         prepared = json.loads(initial.with_name("preparation.json").read_text())
         assert prepared["source_manifest"] == source_manifest()
-        assert prepared["preprocessing_sha256"] == sha(
-            inp["pair"] / "fitted_preprocessing.pkl"
+        assert matches_published_hash(
+            inp["pair"] / "fitted_preprocessing.pkl", prepared["preprocessing_sha256"]
         )
-        assert prepared["source_preparation_sha256"] == sha(
-            inp["pair"] / "preparation.json"
+        assert matches_published_hash(
+            inp["pair"] / "preparation.json", prepared["source_preparation_sha256"]
         )
         assert prepared["saved_batch_orders_sha256"] == array_sha(inp["permutations"])
         assert prepared["raw_source_sha256"] == inp["raw_source_sha256"]

@@ -1,29 +1,24 @@
 """diagnostics_plots.py — per-cell diagnostic plots for FIP regression runs.
 
-Why these plots.  R² + Spearman alone don't reveal the failure mode. The
-v3 leaderboard has uniform pn_R²≈0.62, but six different per-cell pictures
-of *why per-graph max R² is −3.6*. These plots explain the picture so the
-paper can argue from images instead of numbers.
+The plots show the errors in each case and how they vary by size and by
+position in the observed distribution.
 
 Per-run plots (saved to `<run_dir>/diagnostics/`):
 
   pgmax_parity.png        true vs pred per-graph max, raw + cal side-by-side,
                           color by SVE bucket, R² + slope annotated.
-  distribution_overlay.png  KDE/hist of y_true, y_pred_raw, y_pred_cal —
-                          shows the variance shrinkage MSE imposes and how
-                          calibration recovers it.
+  distribution_overlay.png  Density and histogram overlays of observed, raw
+                           predicted and calibrated predicted values.
   tail_decile_slope.png   slope of pred-vs-true per y_true decile (1..10).
                           Tail compression shows up as low slope in upper
                           deciles. Two panels: raw / cal.
   gumbel_per_graph.png    fit Gumbel(μ, β) to per-grain MAX distribution
                           inside each test graph, separately for true and
-                          predicted; scatter (μ_true vs μ_pred), (β_true
-                          vs β_pred). Anto's physics: per-graph max ~ Gumbel.
-                          If the model captures the per-grain distribution,
-                          μ̂ and β̂ should track μ and β.
+                           predicted fields, then plot the fitted location
+                           and scale against their reference values.
   topK_parity.png         per-graph top-K-mean true vs pred for K∈{1,5,10}.
-                          Operationally: top-1 IS the per-graph max; top-5/10
-                          are smoother proxies the paper can quote.
+                           K=1 gives the maximum. K=5 and K=10 give averages
+                           of the largest five and ten grain values.
 
 Cross-cell summary (saved to `<study_root>/diagnostics/`):
 
