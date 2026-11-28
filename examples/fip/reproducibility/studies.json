@@ -1,0 +1,19 @@
+{
+  "replay": "examples/fip/studies/inference/replay_saved.py",
+  "bridge": "examples/fip/studies/maximum_prediction/bridge/evaluate_bridges.py",
+  "size-baselines": "examples/fip/studies/maximum_prediction/baselines/run_size_baselines.py",
+  "calibration": "examples/fip/studies/maximum_prediction/baselines/run_moment_calibration.py",
+  "bridge-comparison": "examples/fip/studies/maximum_prediction/bridge/compare_calibrated_bridge.py",
+  "trees": "examples/fip/studies/regression/label_matched_trees/run_label_matched.py",
+  "controls": "examples/fip/studies/connectivity/train_controls.py",
+  "conditional-gumbel": "examples/fip/studies/maximum_prediction/conditional_gumbel/run_conditional_mle.py",
+  "thresholds": "examples/fip/studies/maximum_prediction/thresholds/run_fields.py",
+  "threshold-analysis": "examples/fip/studies/maximum_prediction/thresholds/analyze_results.py",
+  "residual-head": "examples/fip/studies/grain_localization/residual_head/study.py",
+  "mechanical-selection": "examples/fip/studies/mechanics/checkpoint_selection/freeze_selection.py",
+  "mechanical-replay": "examples/fip/studies/mechanics/checkpoint_selection/replay_outer.py",
+  "mechanical-analysis": "examples/fip/studies/mechanics/checkpoint_selection/analyze.py",
+  "mechanical-trees": "examples/fip/studies/mechanics/tree_baselines/run_study.py",
+  "uncertainty": "examples/fip/studies/uncertainty/adaptive_dropout/capture.py",
+  "uncertainty-analysis": "examples/fip/studies/uncertainty/adaptive_dropout/analyze.py"
+}

@@ -31,7 +31,21 @@ def _inside(root, relative):
     return path
 
 def code_path(relative):
-    return _inside(code_root(), relative)
+    key = _relative(relative)
+    archive = _source_layout()
+    if key in archive.get("files", {}):
+        key = archive["files"][key]
+    else:
+        directories = archive.get("directories", {})
+        matches = [old for old in directories if key == old or key.startswith(old + "/")]
+        if matches:
+            old = max(matches, key=len)
+            key = directories[old] + key[len(old):]
+    return _inside(code_root(), key)
+
+def _source_layout():
+    path = code_root() / "examples/fip/reproducibility/archive_paths.json"
+    return _json(path) if path.is_file() else {}
 
 @lru_cache(maxsize=16)
 def _read_json(path, mtime_ns, size):
@@ -87,7 +101,7 @@ def rebase_path(value):
     path = Path(value)
     data_members = {row["path"] for row in _data_manifest() if row["archive"] != "FIP_code.zip"}
     data_members.add("examples/cpfem_fip_data/outputs/full_data_v5.pt")
-    code_members = _code_manifest()
+    code_members = set(_code_manifest()) | set(_source_layout().get("files", {}))
     if path.is_absolute():
         resolved = path.resolve()
         for root in (data_root(), code_root()):
@@ -98,8 +112,8 @@ def rebase_path(value):
                 if relative in code_members:
                     return code_path(relative)
                 return resolved
-    markers = {"examples", "hydragnn", "revision_R2", "revision_final",
-               "revision_restart_2026_10_05", "final_models"}
+    markers = {key.split("/")[0] for key in data_members | code_members}
+    markers.update(key.split("/")[0] for key in _source_layout().get("directories", {}))
     parts = text.split("/")
     candidates = ["/".join(parts[i:]) for i in reversed(range(len(parts))) if parts[i] in markers]
     key = next((k for k in candidates if k in data_members or k in code_members), None)
@@ -113,7 +127,7 @@ def rebase_path(value):
         key = _relative(text)
     if key in data_members:
         return data_path(key)
-    if key in _code_manifest() or code_path(key).is_file():
+    if key in code_members or code_path(key).is_file():
         return code_path(key)
     return data_path(key)
 

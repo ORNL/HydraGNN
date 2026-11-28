@@ -1,5 +1,7 @@
 # HydraGNN
 
+For the fatigue-localization study, see [Fatigue localization and SVE maximum prediction](examples/fip/README.md).
+
 Scalable PyTorch Implementation of Multi-Headed Graph Neural Networks
 
 <img width="1408" height="736" alt="HydraGNN-Logo" src="https://github.com/user-attachments/assets/eb550b3a-23a4-4736-8de2-ec737c7ae37a" />
