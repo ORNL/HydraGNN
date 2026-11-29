@@ -249,6 +249,7 @@ def _build_sage(p):
         "inv_node_feat, edge_index",
         *_base_args(p),
         **_base_kwargs(p),
+        conv_dropout=p.sage_conv_dropout,
     )
 
 

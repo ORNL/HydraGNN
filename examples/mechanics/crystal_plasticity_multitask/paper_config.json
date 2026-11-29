@@ -1,0 +1,63 @@
+{
+  "model": {
+    "mpnn_type": "PNA",
+    "input_dim": 7,
+    "hidden_dim": 96,
+    "num_conv_layers": 4,
+    "activation": "lrelu_001",
+    "output_dims": [
+      24,
+      24,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "edge_dim": 5,
+    "shared_layers": 2,
+    "shared_dim": 96,
+    "head_layers": [
+      128,
+      64
+    ],
+    "initialization_seed": 0
+  },
+  "train": {
+    "epochs": 300,
+    "batch_size": 256,
+    "lr": 0.0005,
+    "min_lr": 1e-05,
+    "weight_decay": 0.01,
+    "loss": "huber",
+    "weights": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "early_stopping": 80,
+    "selection": "final",
+    "seed": 0,
+    "scheduler": {
+      "type": "ReduceLROnPlateau",
+      "mode": "min",
+      "factor": 0.5,
+      "patience": 5
+    },
+    "sampler_seed": 0
+  }
+}

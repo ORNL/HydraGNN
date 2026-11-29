@@ -11,9 +11,9 @@ Scalable PyTorch Implementation of Multi-Headed Graph Neural Networks
 
 <img src="images/HydraGNN-Overview-v2.png" alt="HydraGNN Overview" width="1100" />
 
-- **Multi-headed Prediction** for graph and node-level properties  
+- **Multi-headed Prediction** for graph and node-level properties
 - **Distributed Training** via DDP, FSDP (v1/v2), and DeepSpeed at supercomputing scale
-- **Convolutional Layers** as a hyperparameter  
+- **Convolutional Layers** as a hyperparameter
 - **Geometric Equivariance** in convolution and prediction (EGNN, PaiNN, PNAEq, MACE, DimeNet)
 - **Heterogeneous Graph Learning** with typed nodes, relations, and heterogeneous GPS
 - **Global Attention** via GPS and the equivariant all-to-all Transformer
@@ -34,6 +34,13 @@ conditioning when graph inputs are present. See the
 - `fuse_pool` requires at least one graph output and is not supported by MACE, whose staged readout does not use the generic pooled representation. AllScAIP and UMA apply `concat_node` and `film` after their monolithic backbone output.
 - Conditioning consumes `data.graph_attr` and requires those global attributes to be rotation/translation invariant; providing orientation-dependent values will break equivariance by design.
 
+
+## Mechanics paper examples
+
+[Mechanics examples](examples/mechanics/README.md) reproduce selected models for
+fiber-composite stiffness and damage, multitask crystal plasticity, and fatigue
+localization/SVE maxima. They provide fixed training configurations and explicit
+local-data preparation and evaluation commands; datasets are supplied separately.
 
 ## Dependencies
 
@@ -202,12 +209,12 @@ Additionally, many important arguments fall within the `["NeuralNetwork"]` secti
 
 - `["NeuralNetwork"]`
   - `["Architecture"]`
-    - `["mpnn_type"]`  
+    - `["mpnn_type"]`
       Homogeneous types: `AllScAIP`, `CGCNN`, `DimeNet`, `EGNN`, `GAT`, `GIN`, `MACE`, `MFC`, `PAINN`, `PNAEq`, `PNAPlus`, `PNA`, `SAGE`, `SchNet`, `UMA` (str)
       Heterogeneous types: `HeteroGIN`, `HeteroSAGE`, `HeteroGAT`, `HeteroPNA`, `HeteroRGAT`, `HeteroHGT`, `HeteroHEAT`. See the [heterogeneous model guide](docs/heterogeneous_models.md) for configuration and compatibility.
-    - `["num_conv_layers"]`  
+    - `["num_conv_layers"]`
       Examples: `1`, `2`, `3`, `4` ... (int)
-    - `["output_heads"]`  
+    - `["output_heads"]`
       Task types: `node`, `graph` (int)
     - `["global_attn_engine"]`
       Accepted types: `EquivariantTransformer`, `GPS`, `None`
@@ -217,7 +224,7 @@ Additionally, many important arguments fall within the `["NeuralNetwork"]` secti
       Dimension of positional encodings (int)
     - `["global_attn_heads"]`
       Examples: `1`, `2`, `3`, `4` ... (int)
-    - `["hidden_dim"]`  
+    - `["hidden_dim"]`
       Dimension of node embeddings during convolution (int) - must be a multiple of "global_attn_heads" if "global_attn_engine" is not "None"
     - Node input encoding is configured per variable in the top-level
       `Variables.inputs` schema. Scalar node inputs support learned
@@ -457,15 +464,15 @@ provided by a third-party PyG dataset or an earlier schema preparation from
 silently reaching the model.
 
   - `["Training"]`
-    - `["num_epoch"]`  
+    - `["num_epoch"]`
       Examples: `75`, `100`, `250` (int)
-    - `["batch_size"]`  
+    - `["batch_size"]`
       Examples: `16`, `32`, `64` (int)
-    - `["Optimizer"]["learning_rate"]`  
+    - `["Optimizer"]["learning_rate"]`
       Examples: `2e-3`, `0.005` (float)
-    - `["precision"]`  
+    - `["precision"]`
       Training precision: `"fp32"`, `"bf16"`, `"fp64"` (str, default `"fp32"`)
-    - `["conv_checkpointing"]`  
+    - `["conv_checkpointing"]`
       Enable gradient checkpointing to reduce memory usage (bool, default `false`)
     - `["LocalSGD"]`
       Optional post-local-SGD configuration for ordinary DDP. Set `enabled`,
