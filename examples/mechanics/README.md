@@ -2,11 +2,11 @@
 
 Five model examples use the currently installed HydraGNN and its public model factory. Historical research checkouts are not imported.
 
-| Paper | Examples |
-|---|---|
-| 2D fiber composites (2025) | [Micro2D](fiber_composites/micro2d), [phase-field damage](fiber_composites/phase_field_damage), [Voronoi damage](fiber_composites/voronoi_damage) |
-| Multitask crystal plasticity (2026) | [Twelve-head PNA](crystal_plasticity_multitask) |
-| Fatigue localization and SVE maxima | [Joint GraphSAGE](fatigue_indicator_prediction) |
+| Paper | Examples | Dataset DOI |
+|---|---|---|
+| 2D fiber composites (2025) | [Micro2D](fiber_composites/micro2d), [phase-field damage](fiber_composites/phase_field_damage), [Voronoi damage](fiber_composites/voronoi_damage) | [10.5281/zenodo.24659028](https://doi.org/10.5281/zenodo.24659028) |
+| Multitask crystal plasticity (2026) | [Twelve-head PNA](crystal_plasticity_multitask) | [10.5281/zenodo.19041349](https://doi.org/10.5281/zenodo.19041349) |
+| Fatigue localization and SVE maxima | [Joint GraphSAGE](fatigue_indicator_prediction) | [10.5281/zenodo.24629566](https://doi.org/10.5281/zenodo.24629566) |
 
 Install HydraGNN and its PyG extensions following the root installation instructions. These examples also need NumPy, SciPy, scikit-learn and OpenCV (opencv-python-headless, for phase-field segmentation only). CPU and CUDA are supported. See the [tested environment](ENVIRONMENT.md) for the versions used during validation.
 

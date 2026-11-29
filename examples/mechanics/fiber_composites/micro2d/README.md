@@ -1,5 +1,7 @@
 # Micro2D effective stiffness
 
+Processed graph dataset for all three fiber-composite examples: [10.5281/zenodo.24659028](https://doi.org/10.5281/zenodo.24659028).
+
 This is the selected VoidSmall PNA from the 2025 fiber-composites paper, based on JMADE-2025 (97ca225) and the new_2d checkpoint used by the executed Table 2 postprocessor.
 
 Input is the trusted VoidSmall_data_C_coefs_diff.pkl export: 9,974 dictionaries containing centroids and a 6-by-4 C_coefs_diff target. Older VoidSmall_data.pkl exports are not interchangeable. Six contrasts give 59,844 graphs with four differential-effective-medium residual coefficients, ordered C11, C12, C22, C33.

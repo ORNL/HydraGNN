@@ -7,3 +7,9 @@
 
 
 BibTeX entries are provided in [references.bib](references.bib). The FIP entry describes a manuscript under review; it is not a published journal article.
+
+## Datasets
+
+- 2D fiber composites: [Zenodo dataset, DOI: 10.5281/zenodo.24659028](https://doi.org/10.5281/zenodo.24659028).
+- Multitask crystal plasticity: [Zenodo dataset, DOI: 10.5281/zenodo.19041349](https://doi.org/10.5281/zenodo.19041349).
+- Fatigue localization and SVE maxima: [Zenodo dataset, DOI: 10.5281/zenodo.24629566](https://doi.org/10.5281/zenodo.24629566).

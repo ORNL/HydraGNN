@@ -1,5 +1,7 @@
 # Shared multitask crystal-plasticity model
 
+Dataset: [10.5281/zenodo.19041349](https://doi.org/10.5281/zenodo.19041349).
+
 Sources are cp2d_paper (a7b644b) and the historical mtl_shared_img run. Supply 7,650 trusted graph-dictionary .pt files under /data/cp/graphs and matching /data/cp/y_labels.csv, or pass --labels-csv explicitly. The loader checks named scalar columns.
 
 The bundled parent-SVE split gives 6,630/510/510 graphs and keeps all spatial partitions of a parent together. Historical seed-42 source ordering within parent/partition is preserved. Node features are scalar-first Bunge quaternions, phase, size and true volume fraction. Directed edges carry angle then canonical relative quaternion; raw distance attributes are ignored.

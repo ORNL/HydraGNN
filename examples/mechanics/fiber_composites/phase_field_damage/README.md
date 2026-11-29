@@ -1,5 +1,7 @@
 # Phase-field bulk damage
 
+Processed graph dataset for all three fiber-composite examples: [10.5281/zenodo.24659028](https://doi.org/10.5281/zenodo.24659028).
+
 Supply Gao Dataset A's Vf50_R4 directory with 0.5_4.0_1 through 0.5_4.0_1000, each containing trusted geometry.th and max_f.th tensors. OpenCV extracts 25 centroids. Directed 5-NN edges carry inverse distance and local Cartesian coordinates.
 
 The paper's plotted checkpoint is pf_82_test_set. Despite its name, its cached data and plotted reference targets verify ascending-ID membership: 1-800 fitting, 801-900 validation, 901-1000 test. A later loader's intended Gao-official-test reordering was not the executed checkpoint partition.

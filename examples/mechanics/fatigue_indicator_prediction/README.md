@@ -1,5 +1,7 @@
 # Grain fatigue and SVE maximum prediction
 
+Dataset: [10.5281/zenodo.24629566](https://doi.org/10.5281/zenodo.24629566).
+
 This is the submitted fixed-duration joint model from paper/fip-r2-release (342b80e9), using current HydraGNN's factory and explicit SAGE convolution dropout.
 
 Extract existing FIP_steel_graphs.zip, FIP_models_and_partitions.zip and FIP_fixed_joint_models.zip into one external directory. Preserve archive identities/checksums. The cohort contains 940 steel SVEs. Archived preprocessing pickles retain dataset.FIPDataset identity; load only trusted, verified files.

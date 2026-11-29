@@ -1,5 +1,7 @@
 # Voronoi interface damage
 
+Processed graph dataset for all three fiber-composite examples: [10.5281/zenodo.24659028](https://doi.org/10.5281/zenodo.24659028).
+
 This reproduces the full-descriptor F_w_Cij model used for the fiber-composites stiffness/strength figure. Supply the 400-SVE dataset/v*/m*/ tree with SVE*.csv node tables and AllFld_SVE.csv responses. Original edge CSV contents are not consumed: the model used undirected 10-NN centroid graphs, bounded by available nodes, with distance and local Cartesian attributes.
 
 The verified historical 16-column input layout is used. The branch's all_g5 runner was a three-feature ablation. Verified saved head widths are [265,128], whereas the manuscript text lists [256,126]; the saved configuration is preserved here.
