@@ -277,7 +277,7 @@ def replay(args):
     if args.limit:
         inp["part"] = copy.deepcopy(inp["part"])
         inp["part"]["evaluation"] = inp["part"]["evaluation"][: args.limit]
-    if args.command == "evaluate":
+    if args.limit is None:
         result = evaluate(model, inp, args.out)
     else:
         result = outputs.infer(model, inp, "evaluation")
@@ -290,6 +290,7 @@ def replay(args):
         input_fingerprints=fingerprints,
         preprocessing="regenerated" if args.prepared_root else "archived",
         strict_load=True,
+        full_evaluation=args.limit is None,
         sves=len(result["dataset_idx"]),
         training=False,
         initialization=meta,
@@ -321,9 +322,11 @@ def replay(args):
             )
         )
         report.update(
-            peak_max_error_fitting_sd=p_error, direct_max_error_fitting_sd=g_error
+            peak_max_error_fitting_sd=p_error,
+            direct_max_error_fitting_sd=g_error,
+            published_parity_passed=p_error < 1e-4 and g_error < 1e-4,
         )
-        if p_error >= 1e-4 or g_error >= 1e-4:
+        if not report["published_parity_passed"]:
             dump(args.out / "replay.json", report)
             raise AssertionError(f"Published checkpoint parity failed: {report}")
     dump(args.out / "replay.json", report)

@@ -35,6 +35,10 @@ def prediction_path(root, repeat, fold, arm):
             raise ValueError(f"Missing run provenance next to {path}.")
         for metadata in sidecars:
             recorded = json.loads(metadata.read_text())
+            if recorded.get("full_evaluation") is False:
+                raise ValueError(f"Limited replay cannot be aggregated: {metadata}.")
+            if recorded.get("published_parity_passed") is False:
+                raise ValueError(f"Published checkpoint parity failed: {metadata}.")
             for key, expectation in (("repeat", repeat), ("fold", fold), ("arm", arm)):
                 if recorded.get(key) != expectation:
                     raise ValueError(f"Missing or unexpected {key} in {metadata}.")
@@ -43,6 +47,12 @@ def prediction_path(root, repeat, fold, arm):
 
 def read_fold(path, expected_ids):
     with np.load(path, allow_pickle=False) as archive:
+        missing = sorted(set(("cases", *FIELDS)) - set(archive.files))
+        if missing:
+            raise ValueError(
+                f"Missing prediction fields {missing} in {path}. "
+                "Rerun full replay or evaluate without --limit."
+            )
         if tuple(archive["cases"].tolist()) != CASES:
             raise ValueError(f"Unexpected fatigue case order in {path}.")
         arrays = {name: archive[name].copy() for name in FIELDS}

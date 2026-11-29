@@ -22,7 +22,17 @@ only. Omitting --prepared-root uses archived preprocessing and epoch permutation
 
 The model has 377,974 parameters, three width-256 SAGE layers, residual grain output and size conditioning. The joint objective combines Gaussian likelihood, Huber auxiliary terms and the specified grain-tail penalty. Training uses 120 constant-learning-rate AdamW epochs (0.0001586668862464421), batch 16, weight decay 1e-5, and minimum joint stopping-loss selection.
 
-Replay loads strictly and compares grain peaks/direct maxima with reference arrays at 1e-4 fitting-standard-deviation tolerance. Evaluation reconstructs physical outputs and calibrates the extreme-value bridge on stopping data only. Tiny numerical changes can alter discrete tail membership near thresholds. Initialization digests are recorded separately from saved-weight parity.
+Replay loads strictly. For the default published checkpoint, it compares grain
+peaks/direct maxima with reference arrays at 1e-4 fitting-standard-deviation
+tolerance. Custom checkpoints receive identity and configuration checks.
+Full replay and evaluation reconstruct
+physical outputs and calibrate the extreme-value bridge on stopping data only.
+Both write predictions.npz, calibration.json and metrics.json for aggregation.
+Replay with --limit runs inference on the requested subset without bridge
+calibration, including the parity check for the default published checkpoint.
+Its output cannot be aggregated, even when the limit covers the whole fold.
+Tiny numerical changes can alter discrete tail membership near thresholds.
+Initialization digests are recorded separately from saved-weight parity.
 
 This example covers the principal joint models; the historical release retains broader ablation, residual-treatment and uncertainty studies.
 
@@ -59,7 +69,8 @@ with fip_) under one runs directory, then run:
     python examples/mechanics/fatigue_indicator_prediction/aggregate.py --runs-root /work/fip_runs --partitions /data/fip/revision_restart_2026_10_05/new_studies/final_repeated_evaluation/partitions.json --out /work/fip_comparison.json
 
 Keep each run's recipe.json or replay.json beside predictions.npz; the helper
-rejects missing or mismatched repeat/fold/arm provenance. Released archive
+rejects missing or mismatched repeat/fold/arm provenance, limited replays and
+replays that failed published-checkpoint parity. Released archive
 inputs use the explicit arm directory. The helper checks held-out identities against the released partitions and
 requires identical aligned physical targets across the two repeats. It
 reports per-repeat metrics, their mean, and a descriptive sample standard
