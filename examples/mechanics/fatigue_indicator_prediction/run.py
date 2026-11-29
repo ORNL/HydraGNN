@@ -269,7 +269,7 @@ def replay(args):
     state = torch.load(checkpoint, map_location=args.device, weights_only=True)
     if args.checkpoint is not None:
         validate_checkpoint_identity(state, args, fingerprints)
-        if state["configuration"] != inp["cfg"]:
+        if state.get("configuration") != inp["cfg"]:
             raise ValueError(
                 "Checkpoint configuration differs from the current paper recipe"
             )

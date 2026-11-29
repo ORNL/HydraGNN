@@ -13,16 +13,34 @@ pytestmark = pytest.mark.mpi_skip()
 
 
 @pytest.mark.parametrize(
-    "command,limit,parity_error",
+    "command,limit,parity_error,checkpoint_change",
     [
-        ("replay", None, False),
-        ("evaluate", None, False),
-        ("replay", 2, False),
-        ("replay", 99, False),
-        ("replay", None, True),
+        ("replay", None, False, "published"),
+        ("evaluate", None, False, "published"),
+        ("replay", 2, False, "published"),
+        ("replay", 99, False, "published"),
+        ("replay", None, True, "published"),
+        ("replay", None, False, "valid"),
+        ("evaluate", None, False, "valid"),
+        ("replay", None, False, "repeat"),
+        ("replay", None, False, "fold"),
+        ("replay", None, False, "arm"),
+        ("replay", None, False, "graphs"),
+        ("replay", None, False, "partitions"),
+        ("replay", None, False, "fitted_preprocessing.pkl"),
+        ("replay", None, False, "fitting_statistics.npz"),
+        ("replay", None, False, "preparation.json"),
+        ("replay", None, False, "configuration"),
+        ("replay", None, False, "missing_configuration"),
+        ("replay", None, False, "missing_fingerprints"),
+        ("replay", None, False, "missing_repeat"),
+        ("replay", None, False, "missing_fold"),
+        ("replay", None, False, "missing_arm"),
     ],
 )
-def test_fip_replay_calibration_and_aggregation(tmp_path, command, limit, parity_error):
+def test_fip_replay_calibration_and_aggregation(
+    tmp_path, command, limit, parity_error, checkpoint_change
+):
     # Isolate historical flat module names, while exercising the real evaluator,
     # Ridge calibration, checkpoint load, NPZ writer and aggregation reader.
     base = (
@@ -44,11 +62,26 @@ import run
 root = Path(os.environ["FIP_REPLAY_TEST_ROOT"])
 case = json.loads(os.environ["FIP_REPLAY_TEST_CASE"])
 part = dict(stopping=list(range(12)), evaluation=[20, 22, 21])
-inp = dict(part=part, cfg={}, stat=dict(
+inp = dict(part=part, cfg={"Architecture": {"hidden_dim": 8}}, stat=dict(
     grain_case_sd=np.ones(4), sd_by_size=np.ones((1, 4))))
-calls = []
+calls, loaded = [], []
+require_loaded = False
+fingerprints = {name: "expected-" + name for name in (
+    "graphs", "partitions", "fitted_preprocessing.pkl",
+    "fitting_statistics.npz", "preparation.json")}
+custom = case["checkpoint_change"] != "published"
+
+class Model(torch.nn.Linear):
+    def __init__(self):
+        super().__init__(1, 1)
+
+    def load_state_dict(self, state, strict=True):
+        loaded.append(strict)
+        return super().load_state_dict(state, strict=strict)
 
 def infer(model, inputs, subset):
+    if require_loaded:
+        assert loaded == [True], "Inference must follow strict checkpoint loading"
     calls.append(subset)
     ids = np.asarray(inputs["part"][subset], dtype=np.int64)
     truth = ids[:, None].astype(float) + np.arange(4)[None, :]
@@ -78,15 +111,64 @@ torch.save(dict(model_state_dict=model.state_dict()), checkpoint)
     {"candidates": {"best_joint": {"sha256": run.recipe.sha(checkpoint)}}}))
 np.savez(archive / "endpoints/evaluation.npz", **reference)
 run.data_path = lambda path: root / path
-run.input_fingerprints = lambda args: {"fixture": "synthetic"}
+run.input_fingerprints = lambda args: fingerprints
 run.recipe.read_inputs = lambda repeat, fold: copy.deepcopy(inp)
-run.recipe.construct = lambda inputs, arm, device: (torch.nn.Linear(1, 1), {})
+run.recipe.construct = lambda inputs, arm, device: (Model(), {})
 run.outputs.infer = infer
 out = root / "runs/repeat0_fold0"
 out.mkdir(parents=True)
 args = argparse.Namespace(
     command=case["command"], limit=case["limit"], repeat=0, fold=0, arm="G",
     checkpoint=None, prepared_root=None, device="cpu", out=out)
+
+require_loaded = True
+expected_error = None
+if custom:
+    state = dict(
+        model_state_dict=model.state_dict(), repeat=0, fold=0, arm="G",
+        input_fingerprints=copy.deepcopy(fingerprints),
+        configuration=copy.deepcopy(inp["cfg"]))
+    change = case["checkpoint_change"]
+    if change in ("repeat", "fold", "arm"):
+        state[change] = "GM" if change == "arm" else 1
+        expected_error = "Checkpoint " + change + " does not match requested"
+    elif change.startswith("missing_") and change[8:] in ("repeat", "fold", "arm"):
+        name = change[8:]
+        state.pop(name)
+        expected_error = "Checkpoint " + name + " does not match requested"
+    elif change in fingerprints:
+        state["input_fingerprints"][change] = "different"
+        expected_error = "Checkpoint data/preprocessing identities differ"
+    elif change == "missing_fingerprints":
+        state.pop("input_fingerprints")
+        expected_error = "Checkpoint data/preprocessing identities differ"
+    elif change == "configuration":
+        state["configuration"]["Architecture"]["hidden_dim"] = 16
+        expected_error = "Checkpoint configuration differs"
+    elif change == "missing_configuration":
+        state.pop("configuration")
+        expected_error = "Checkpoint configuration differs"
+    else:
+        assert change == "valid"
+    args.checkpoint = root / "custom.pt"
+    torch.save(state, args.checkpoint)
+
+    def reject_published_archive_access(path):
+        raise AssertionError("Custom checkpoint consulted published archive: " + str(path))
+
+    run.data_path = reject_published_archive_access
+
+if expected_error:
+    try:
+        run.replay(args)
+    except ValueError as exc:
+        assert expected_error in str(exc)
+    else:
+        raise AssertionError("Accepted mismatched custom checkpoint")
+    assert loaded == [], "Invalid checkpoint weights were applied"
+    assert calls == [], "Invalid checkpoint reached inference"
+    assert not list(out.iterdir()), "Invalid checkpoint wrote evaluation artifacts"
+    raise SystemExit(0)
 
 if case["parity_error"]:
     try:
@@ -99,7 +181,13 @@ else:
     run.replay(args)
 
 record = json.loads((out / "replay.json").read_text())
-assert record["published_parity_passed"] == (not case["parity_error"])
+assert loaded == [True]
+if custom:
+    assert "published_parity_passed" not in record
+    assert record["input_fingerprints"] == fingerprints
+    assert record["checkpoint_sha256"] == run.recipe.sha(args.checkpoint)
+else:
+    assert record["published_parity_passed"] == (not case["parity_error"])
 full = case["limit"] is None
 assert record["full_evaluation"] == full
 assert calls == (["stopping", "evaluation"] if full else ["evaluation"])
@@ -136,7 +224,12 @@ else:
     env.update(
         FIP_REPLAY_TEST_ROOT=str(tmp_path),
         FIP_REPLAY_TEST_CASE=json.dumps(
-            dict(command=command, limit=limit, parity_error=parity_error)
+            dict(
+                command=command,
+                limit=limit,
+                parity_error=parity_error,
+                checkpoint_change=checkpoint_change,
+            )
         ),
         PYTHONPATH=str(base) + os.pathsep + env.get("PYTHONPATH", ""),
         CUDA_VISIBLE_DEVICES="-1",

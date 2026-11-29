@@ -16,7 +16,7 @@ The default recipes preserve verified historical behavior, including all-data no
 
 Run the generated-data regression tests from the repository root:
 
-    python -m pytest tests/test_mechanics_options.py tests/test_mechanics_examples.py
+    python -m pytest tests/test_mechanics_options.py tests/test_mechanics_examples.py tests/test_mechanics_fip_replay.py tests/test_mechanics_voronoi.py
 
 These complement the repository's serial, MPI, optional-dependency and commit-hook suites.
 
