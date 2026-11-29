@@ -1,0 +1,16 @@
+data/
+runs/
+prepared/
+*.pt
+*.pk
+*.pkl
+*.pickle
+*.npz
+*.npy
+*.h5
+*.hdf5
+*.zip
+*.tar
+*.gz
+*.csv
+*.log

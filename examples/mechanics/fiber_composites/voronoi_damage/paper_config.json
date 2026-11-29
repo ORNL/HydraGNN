@@ -1,0 +1,46 @@
+{
+  "model": {
+    "input_dim": 16,
+    "hidden_dim": 256,
+    "num_conv_layers": 3,
+    "activation": "relu",
+    "shared_layers": 2,
+    "shared_dim": 64,
+    "head_layers": [
+      265,
+      128
+    ],
+    "output_dims": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "edge_dim": 3,
+    "initialization_seed": 0
+  },
+  "train": {
+    "epochs": 60,
+    "batch_size": 20,
+    "lr": 1e-05,
+    "min_lr": 1e-07,
+    "weight_decay": 0.01,
+    "loss": "huber",
+    "weights": [
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "early_stopping": false,
+    "selection": "final",
+    "seed": 42,
+    "sampler_seed": 0
+  }
+}

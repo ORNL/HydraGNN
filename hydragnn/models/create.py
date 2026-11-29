@@ -58,6 +58,8 @@ def create_model_config(
 ):
     model = create_model(
         mpnn_type=config["Architecture"]["mpnn_type"],
+        initialization_seed=config["Architecture"].get("initialization_seed", 0),
+        sage_conv_dropout=config["Architecture"].get("sage_conv_dropout", 0.0),
         input_dim=config["Architecture"]["input_dim"],
         hidden_dim=config["Architecture"]["hidden_dim"],
         output_dim=config["Architecture"]["output_dim"],
@@ -182,7 +184,6 @@ def _resolve_settings(settings_cls, settings, flat_settings):
     return replace(settings, **overrides) if overrides else settings
 
 
-# FIXME: interface does not include dropout
 def create_model(
     mpnn_type: str,
     input_dim: int,
@@ -231,6 +232,8 @@ def create_model(
     graph_pooling: str = "mean",
     # Keyword-only: the removed flat family params used to follow graph_pooling.
     *,
+    initialization_seed: int | None = 0,
+    sage_conv_dropout: float = 0.0,
     hetero_pooling_mode: str = "sum",
     node_target_type: str = None,
     share_relation_weights: bool = False,
@@ -277,7 +280,13 @@ def create_model(
 
     timer = Timer("create_model")
     timer.start()
-    torch.manual_seed(0)
+    # Preserve the historical seed by default; None respects the caller RNG.
+    if initialization_seed is not None:
+        torch.manual_seed(initialization_seed)
+    if not 0.0 <= sage_conv_dropout < 1.0:
+        raise ValueError("sage_conv_dropout must be in [0, 1)")
+    if sage_conv_dropout and mpnn_type != "SAGE":
+        raise ValueError("sage_conv_dropout is supported only by SAGE")
 
     device = get_device(use_gpu, verbosity_level=verbosity)
 

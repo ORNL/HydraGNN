@@ -1,0 +1,36 @@
+{
+  "model": {
+    "input_dim": 2,
+    "hidden_dim": 196,
+    "num_conv_layers": 4,
+    "activation": "relu",
+    "shared_layers": 2,
+    "shared_dim": 5,
+    "head_layers": [
+      78,
+      91,
+      165,
+      163
+    ],
+    "output_dims": [
+      1
+    ],
+    "edge_dim": 3,
+    "initialization_seed": 0
+  },
+  "train": {
+    "epochs": 50,
+    "batch_size": 16,
+    "lr": 0.0001,
+    "min_lr": 1e-06,
+    "weight_decay": 0.01,
+    "loss": "mse",
+    "weights": [
+      1
+    ],
+    "early_stopping": false,
+    "selection": "final",
+    "seed": 42,
+    "sampler_seed": 0
+  }
+}

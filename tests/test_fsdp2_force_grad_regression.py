@@ -83,6 +83,35 @@ def test_fsdp2_enhanced_wrapper_force_grad_regression(
     if dist.is_initialized():
         pytest.skip("Distributed process group already initialized")
 
+    # The fixture has four fully connected nodes with three incoming edges each.
+    model_options = {
+        "EGNN": {},
+        "DimeNet": dict(
+            basis_emb_size=4,
+            envelope_exponent=5,
+            int_emb_size=4,
+            out_emb_size=8,
+            num_after_skip=1,
+            num_before_skip=1,
+            num_radial=4,
+            num_spherical=2,
+            radius=3.0,
+        ),
+        "SchNet": dict(num_gaussians=4, num_filters=4, max_neighbours=8, radius=3.0),
+        "MACE": dict(
+            radius=3.0,
+            radial_type="bessel",
+            num_radial=3,
+            max_ell=1,
+            node_max_ell=1,
+            avg_num_neighbors=3.0,
+            envelope_exponent=5,
+            correlation=2,
+        ),
+        "PAINN": dict(num_radial=4, radius=3.0),
+        "PNAEq": dict(pna_deg=[0, 0, 0, 4], num_radial=4, radius=3.0),
+    }
+
     with tempfile.NamedTemporaryFile() as init_file:
         dist.init_process_group(
             backend=backend,
@@ -155,11 +184,19 @@ def test_fsdp2_enhanced_wrapper_force_grad_regression(
                     "constraint_optimizer": {"type": "fixed_penalty"},
                 },
                 use_gpu=True,
+                **model_options[mpnn_type],
             )
 
             assert isinstance(model, InteratomicPotentialDomainLoss)
 
-            model = get_distributed_model(model, verbosity=0)
+            with pytest.warns(
+                RuntimeWarning,
+                match=(
+                    r"^Using HYDRAGNN_FSDP_STRATEGY=SHARD_GRAD_OP with FSDP v2 maps to "
+                    r"reshard_after_forward=False for approximate behavior\.$"
+                ),
+            ):
+                model = get_distributed_model(model, verbosity=0)
 
             _, param_dtype, _ = loops.resolve_precision(precision)
             model = model.to(dtype=param_dtype)

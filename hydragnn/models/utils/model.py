@@ -37,6 +37,8 @@ def activation_function_selection(activation_function_string: str):
         return torch.nn.PReLU()
     elif activation_function_string == "elu":
         return torch.nn.ELU()
+    elif activation_function_string == "lrelu_001":
+        return torch.nn.LeakyReLU(0.01)
     elif activation_function_string == "lrelu_01":
         return torch.nn.LeakyReLU(0.1)
     elif activation_function_string == "lrelu_025":
@@ -54,6 +56,8 @@ def loss_function_selection(loss_function_string: str):
         return torch.nn.functional.mse_loss
     elif loss_function_string == "mae":
         return torch.nn.functional.l1_loss
+    elif loss_function_string == "huber":
+        return torch.nn.HuberLoss(delta=1.0)
     elif loss_function_string == "smooth_l1":
         return torch.nn.SmoothL1Loss()
     elif loss_function_string == "rmse":
